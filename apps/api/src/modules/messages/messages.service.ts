@@ -1,0 +1,239 @@
+import {
+  Injectable, NotFoundException, ForbiddenException, BadRequestException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { ChannelsService } from '../channels/channels.service';
+import { StorageService } from '../storage/storage.service';
+import { CreateMessageDto, UpdateMessageDto } from './dto/message.dto';
+
+const MESSAGE_SELECT = {
+  id: true, channelId: true, content: true, type: true, editedAt: true, createdAt: true, isPinned: true,
+  author: { select: { id: true, username: true, displayName: true, tag: true, avatarKey: true, premiumTier: true } },
+  attachments: true,
+  reactions: true,
+  replyTo: {
+    select: {
+      id: true, content: true,
+      author: { select: { id: true, username: true, displayName: true } },
+    },
+  },
+};
+
+@Injectable()
+export class MessagesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly channelsService: ChannelsService,
+    private readonly storage: StorageService,
+  ) {}
+
+  // ── SEND ────────────────────────────────────────────────
+  async sendMessage(
+    channelId: string,
+    authorId: string,
+    dto: CreateMessageDto,
+    files?: Express.Multer.File[],
+  ) {
+    await this.channelsService.assertCanRead(
+      (await this.getChannelServerId(channelId)) ?? '',
+      authorId,
+      channelId,
+    );
+
+    // Slow mode check
+    const channel = await this.prisma.channel.findUnique({ where: { id: channelId } });
+    if (!channel) throw new NotFoundException('Kanal bulunamadı');
+
+    if (channel.slowMode > 0) {
+      const since = new Date(Date.now() - channel.slowMode * 1000);
+      const recent = await this.prisma.message.count({
+        where: { channelId, authorId, createdAt: { gt: since } },
+      });
+      if (recent > 0) throw new BadRequestException(`Yavaş mod aktif. ${channel.slowMode}s bekleyin.`);
+    }
+
+    // Upload attachments if any
+    const uploadedAttachments: Array<{ storageKey: string; filename: string; size: number; contentType: string }> = [];
+    if (files?.length) {
+      for (const file of files.slice(0, 10)) {
+        const result = await this.storage.uploadMessageAttachment(channelId, file);
+        uploadedAttachments.push({
+          storageKey: result.key,
+          filename: file.originalname,
+          size: result.size,
+          contentType: result.contentType,
+        });
+      }
+    }
+
+    const message = await this.prisma.message.create({
+      data: {
+        channelId,
+        authorId,
+        content: dto.content,
+        replyToId: dto.replyToId,
+        attachments: uploadedAttachments.length
+          ? { createMany: { data: uploadedAttachments } }
+          : undefined,
+      },
+      select: MESSAGE_SELECT,
+    });
+
+    // Update channel lastMessageAt
+    await this.prisma.channel.update({ where: { id: channelId }, data: { lastMessageAt: new Date() } });
+
+    return message;
+  }
+
+  // ── GET MESSAGES ─────────────────────────────────────────
+  async getMessages(channelId: string, userId: string, limit = 50, before?: string, after?: string) {
+    await this.channelsService.assertCanRead(
+      (await this.getChannelServerId(channelId)) ?? '',
+      userId,
+      channelId,
+    );
+
+    const messages = await this.prisma.message.findMany({
+      where: {
+        channelId,
+        ...(before && { createdAt: { lt: new Date(parseInt(before)) } }),
+        ...(after && { createdAt: { gt: new Date(parseInt(after)) } }),
+      },
+      select: MESSAGE_SELECT,
+      orderBy: { createdAt: before ? 'desc' : 'asc' },
+      take: Math.min(limit, 100),
+    });
+
+    return before ? messages.reverse() : messages;
+  }
+
+  // ── EDIT ────────────────────────────────────────────────
+  async editMessage(messageId: string, userId: string, dto: UpdateMessageDto) {
+    const message = await this.prisma.message.findUnique({ where: { id: messageId } });
+    if (!message) throw new NotFoundException('Mesaj bulunamadı');
+    if (message.authorId !== userId) throw new ForbiddenException('Sadece kendi mesajınızı düzenleyebilirsiniz');
+
+    return this.prisma.message.update({
+      where: { id: messageId },
+      data: { content: dto.content, isEdited: true, editedAt: new Date() },
+      select: MESSAGE_SELECT,
+    });
+  }
+
+  // ── DELETE ───────────────────────────────────────────────
+  async deleteMessage(messageId: string, userId: string) {
+    const message = await this.prisma.message.findUnique({
+      where: { id: messageId },
+      include: { channel: { select: { serverId: true } } },
+    });
+    if (!message) throw new NotFoundException('Mesaj bulunamadı');
+
+    const isAuthor = message.authorId === userId;
+    let canDelete = isAuthor;
+
+    if (!canDelete && message.channel.serverId) {
+      const perms = await this.channelsService.computeChannelPermissions(message.channelId, userId);
+      canDelete = !!(perms & BigInt('8192')); // MANAGE_MESSAGES
+    }
+
+    if (!canDelete) throw new ForbiddenException('Bu mesajı silme yetkiniz yok');
+
+    await this.prisma.message.delete({ where: { id: messageId } });
+    return { deleted: true, messageId };
+  }
+
+  // ── REACTIONS ────────────────────────────────────────────
+  async addReaction(messageId: string, userId: string, emoji: string) {
+    const message = await this.prisma.message.findUnique({ where: { id: messageId } });
+    if (!message) throw new NotFoundException('Mesaj bulunamadı');
+
+    await this.prisma.messageReaction.upsert({
+      where: { messageId_userId_emoji: { messageId, userId, emoji } },
+      create: { messageId, userId, emoji },
+      update: {},
+    });
+
+    return this.getReactions(messageId);
+  }
+
+  async removeReaction(messageId: string, userId: string, emoji: string) {
+    await this.prisma.messageReaction.delete({
+      where: { messageId_userId_emoji: { messageId, userId, emoji } },
+    }).catch(() => null); // ignore if not found
+
+    return { removed: true };
+  }
+
+  async getReactions(messageId: string) {
+    const reactions = await this.prisma.messageReaction.findMany({ where: { messageId } });
+    // Group by emoji
+    const grouped: Record<string, { emoji: string; count: number; userIds: string[] }> = {};
+    for (const r of reactions) {
+      if (!grouped[r.emoji]) grouped[r.emoji] = { emoji: r.emoji, count: 0, userIds: [] };
+      grouped[r.emoji].count++;
+      grouped[r.emoji].userIds.push(r.userId);
+    }
+    return Object.values(grouped);
+  }
+
+  // ── PINS ───────────────────────────────────────────────
+  async pinMessage(messageId: string, userId: string) {
+    const message = await this.prisma.message.findUnique({
+      where: { id: messageId },
+      include: { channel: { select: { serverId: true } } },
+    });
+    if (!message) throw new NotFoundException('Mesaj bulunamadı');
+
+    if (message.channel.serverId) {
+      const perms = await this.channelsService.computeChannelPermissions(message.channelId, userId);
+      if (!(perms & BigInt('16384'))) throw new ForbiddenException('Mesaj sabitleme yetkiniz yok');
+    }
+
+    await this.prisma.message.update({ where: { id: messageId }, data: { isPinned: true } });
+    return { pinned: true };
+  }
+
+  async unpinMessage(messageId: string, userId: string) {
+    await this.pinMessage(messageId, userId); // Same permission check
+    await this.prisma.message.update({ where: { id: messageId }, data: { isPinned: false } });
+    return { unpinned: true };
+  }
+
+  async getPinnedMessages(channelId: string, userId: string) {
+    await this.channelsService.assertCanRead(
+      (await this.getChannelServerId(channelId)) ?? '',
+      userId,
+      channelId,
+    );
+    return this.prisma.message.findMany({
+      where: { channelId, isPinned: true },
+      select: MESSAGE_SELECT,
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  // ── SEARCH ──────────────────────────────────────────────
+  async searchMessages(channelId: string, userId: string, query: string, limit = 25) {
+    await this.channelsService.assertCanRead(
+      (await this.getChannelServerId(channelId)) ?? '',
+      userId,
+      channelId,
+    );
+
+    return this.prisma.message.findMany({
+      where: {
+        channelId,
+        content: { contains: query },
+      },
+      select: MESSAGE_SELECT,
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(limit, 50),
+    });
+  }
+
+  // ── PRIVATE ─────────────────────────────────────────────
+  private async getChannelServerId(channelId: string): Promise<string | null> {
+    const ch = await this.prisma.channel.findUnique({ where: { id: channelId }, select: { serverId: true } });
+    return ch?.serverId ?? null;
+  }
+}

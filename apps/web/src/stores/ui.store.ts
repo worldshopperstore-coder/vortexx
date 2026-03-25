@@ -1,0 +1,106 @@
+import { create } from 'zustand';
+
+interface UIState {
+  // Panel visibility
+  showMemberList: boolean;
+  showSettingsDrawer: boolean;
+  settingsTab: string;
+
+  // Active IDs
+  activeServerId: string | null;
+  activeChannelId: string | null;
+
+  // Typing users: channelId → userId[]
+  typingUsers: Record<string, string[]>;
+
+  // Voice
+  voiceChannelId: string | null;
+  isMuted: boolean;
+  isDeafened: boolean;
+
+  // Modals
+  createServerModal: boolean;
+  editServerModal: string | null;
+  profileModal: string | null;
+  nitroModal: boolean;
+  cosmeticShopModal: boolean;
+
+  // Actions
+  toggleMemberList: () => void;
+  toggleSettingsDrawer: (tab?: string) => void;
+  setActiveChannel: (serverId: string | null, channelId: string | null) => void;
+  setTyping: (channelId: string, userId: string, isTyping: boolean) => void;
+  joinVoice: (channelId: string) => void;
+  leaveVoice: () => void;
+  toggleMute: () => void;
+  toggleDeafen: () => void;
+  openProfileModal: (userId: string) => void;
+  openEditServerModal: (serverId: string) => void;
+  closeModals: () => void;
+  openCreateServer: () => void;
+  openNitroModal: () => void;
+  openCosmeticShop: () => void;
+  setCosmeticShopModal: (open: boolean) => void;
+  // Aliases for component compatibility
+  setCreateServerModal: (open: boolean) => void;
+  setNitroModal: (open: boolean) => void;
+  setMuted: (muted: boolean) => void;
+  setDeafened: (deafened: boolean) => void;
+  setVoiceChannel: (channelId: string | null) => void;
+}
+
+export const useUIStore = create<UIState>((set) => ({
+  showMemberList: true,
+  showSettingsDrawer: false,
+  settingsTab: 'my-account',
+  activeServerId: null,
+  activeChannelId: null,
+  typingUsers: {},
+  voiceChannelId: null,
+  isMuted: false,
+  isDeafened: false,
+  createServerModal: false,
+  editServerModal: null,
+  profileModal: null,
+  nitroModal: false,
+  cosmeticShopModal: false,
+
+  toggleMemberList: () => set((s) => ({ showMemberList: !s.showMemberList })),
+
+  toggleSettingsDrawer: (tab) =>
+    set((s) => ({
+      showSettingsDrawer: !s.showSettingsDrawer,
+      settingsTab: tab ?? s.settingsTab,
+    })),
+
+  setActiveChannel: (serverId, channelId) =>
+    set({ activeServerId: serverId, activeChannelId: channelId }),
+
+  setTyping: (channelId, userId, isTyping) =>
+    set((s) => {
+      const current = s.typingUsers[channelId] ?? [];
+      const updated = isTyping ? [...new Set([...current, userId])] : current.filter((id) => id !== userId);
+      return { typingUsers: { ...s.typingUsers, [channelId]: updated } };
+    }),
+
+  joinVoice: (channelId) => set({ voiceChannelId: channelId }),
+  leaveVoice: () => set({ voiceChannelId: null, isMuted: false, isDeafened: false }),
+  toggleMute: () => set((s) => ({ isMuted: !s.isMuted })),
+  toggleDeafen: () =>
+    set((s) => ({ isDeafened: !s.isDeafened, isMuted: !s.isDeafened ? true : s.isMuted })),
+
+  openProfileModal: (userId) => set({ profileModal: userId }),
+  openEditServerModal: (serverId) => set({ editServerModal: serverId }),
+  closeModals: () =>
+    set({ profileModal: null, createServerModal: false, editServerModal: null, nitroModal: false, cosmeticShopModal: false }),
+  openCreateServer: () => set({ createServerModal: true }),
+  openNitroModal: () => set({ nitroModal: true }),
+  openCosmeticShop: () => set({ cosmeticShopModal: true }),
+  setCosmeticShopModal: (open) => set({ cosmeticShopModal: open }),
+  setCreateServerModal: (open) => set({ createServerModal: open }),
+  setNitroModal: (open) => set({ nitroModal: open }),
+  setMuted: (muted) => set({ isMuted: muted }),
+  setDeafened: (deafened) => set({ isDeafened: deafened }),
+  setVoiceChannel: (channelId) =>
+    set(channelId ? { voiceChannelId: channelId } : { voiceChannelId: null, isMuted: false, isDeafened: false }),
+}));

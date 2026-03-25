@@ -1,0 +1,929 @@
+// This is your Prisma schema file.
+// Vortex — Full communication platform data model
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AUTH & IDENTITY
+// ─────────────────────────────────────────────────────────────────────────────
+
+model User {
+  id            String      @id @default(cuid())
+  email         String      @unique
+  username      String      @unique
+  displayName   String
+  tag           String      @default("0000") // unique handle #1234
+  passwordHash  String?
+  avatarKey     String?     // storage key
+  bannerKey     String?
+  accentColor   Int?        // as integer for easy storage
+  bio           String?
+  statusMessage String?
+  status        String  @default("ONLINE")
+  premiumTier   String @default("NONE")
+  premiumSince  DateTime?
+  stripeCustomerId String?
+  badges        String @default("[]")
+  role          String      @default("USER") // USER | ADMIN | MODERATOR | SUPPORT
+  isVerified    Boolean     @default(false)
+  isBot         Boolean     @default(false)
+  isDisabled    Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  // Relations
+  sessions             Session[]
+  emailVerifications   EmailVerification[]
+  passwordResets       PasswordReset[]
+  twoFactorAuth        TwoFactorAuth?
+  profile              Profile?
+  sentFriendRequests   FriendRequest[]   @relation("requester")
+  receivedFriendRequests FriendRequest[] @relation("receiver")
+  friends              Friendship[]      @relation("userFriends")
+  friendOf             Friendship[]      @relation("friendOf")
+  blocks               Block[]           @relation("blocker")
+  blockedBy            Block[]           @relation("blocked")
+  ownedServers         Server[]          @relation("serverOwner")
+  serverMemberships    ServerMember[]
+  messages             Message[]
+  reactions            MessageReaction[]
+  dmRoomMemberships    DMRoomMember[]
+  dmMessages           DMMessage[]
+  notifications        Notification[]
+  auditLogs            AuditLog[]        @relation("auditActor")
+  reports              Report[]          @relation("reporter")
+  assignedReports      Report[]          @relation("reportAssignee")
+  moderationActions    ModerationAction[] @relation("modTarget")
+  moderationActorOf    ModerationAction[] @relation("modActor")
+  subscriptions        Subscription[]
+  boostInventory       BoostInventory?
+  serverBoosts         ServerBoost[]
+  entitlements         UserEntitlement[]
+  invites              ServerInvite[]    @relation("inviteCreator")
+  voicePresences       VoiceRoomPresence[]
+  threads              Thread[]
+  appeals              Appeal[]          @relation("appealUser")
+  appealReviews        Appeal[]          @relation("appealReviewer")
+
+  @@unique([username, tag])
+  @@index([email])
+  @@map("users")
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Animated/premium effects (entitlement-gated)
+  animatedName   Boolean  @default(false)
+  nameEffect     String?  // CSS animation class key
+  tagEffect      String?
+  avatarFrame    String?  // cosmetic key
+  profileTheme   String?  // color theme key
+  // Activity
+  spotifyTrack   String?
+  customActivity String?
+  // Showcase (JSON arrays stored as text)
+  showcaseBadges    String  @default("[]") // selected badge keys
+  showcaseGames     String  @default("[]") // featured game IDs
+  showcaseLinks     String  @default("[]") // social links [{platform, url}]
+  showcaseCosmetics String  @default("[]") // featured cosmetic keys
+  
+  @@map("profiles")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshToken String   @unique
+  deviceInfo   String?
+  ipAddress    String?
+  userAgent    String?
+  isRevoked    Boolean  @default(false)
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([refreshToken])
+  @@map("sessions")
+}
+
+model EmailVerification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@map("email_verifications")
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@map("password_resets")
+}
+
+model TwoFactorAuth {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secret        String   // TOTP secret (encrypted)
+  isEnabled     Boolean  @default(false)
+  recoveryCodes String @default("[]") // hashed recovery codes
+  createdAt     DateTime @default(now())
+
+  @@map("two_factor_auth")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SOCIAL
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Friendship {
+  id        String   @id @default(cuid())
+  userId    String
+  friendId  String
+  createdAt DateTime @default(now())
+
+  user   User @relation("userFriends", fields: [userId], references: [id], onDelete: Cascade)
+  friend User @relation("friendOf", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId])
+  @@map("friendships")
+}
+
+model FriendRequest {
+  id          String              @id @default(cuid())
+  requesterId String
+  receiverId  String
+  status      String @default("PENDING")
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  requester User @relation("requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiver  User @relation("receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, receiverId])
+  @@index([receiverId])
+  @@map("friend_requests")
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@map("blocks")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SERVER SYSTEM
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Server {
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  iconKey        String?
+  bannerKey      String?
+  splashKey      String?
+  ownerId        String
+  boostCount     Int      @default(0)
+  boostLevel     Int      @default(0)
+  vanityUrl      String?  @unique
+  isDiscoverable Boolean  @default(false)
+  systemChannelId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  owner       User               @relation("serverOwner", fields: [ownerId], references: [id])
+  members     ServerMember[]
+  roles       Role[]
+  categories  ChannelCategory[]
+  channels    Channel[]
+  boosts      ServerBoost[]
+  invites     ServerInvite[]
+  auditLogs   AuditLog[]
+  bans        UserBan[]
+  mutes       ServerMute[]
+  emojis      ServerEmoji[]
+  stickers    ServerSticker[]
+  webhooks    Webhook[]
+
+  @@index([ownerId])
+  @@index([vanityUrl])
+  @@map("servers")
+}
+
+model ServerMember {
+  id            String    @id @default(cuid())
+  userId        String
+  serverId      String
+  nickname      String?
+  timedOutUntil DateTime?
+  joinedAt      DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  server  Server          @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  roles   MemberRole[]
+
+  @@unique([userId, serverId])
+  @@index([serverId])
+  @@map("server_members")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  serverId    String
+  name        String
+  color       Int      @default(0)
+  position    Int      @default(0)
+  permissions String   @default("0") // BigInt as string
+  hoist       Boolean  @default(false)
+  mentionable Boolean  @default(false)
+  isDefault   Boolean  @default(false) // @everyone
+  isManaged   Boolean  @default(false) // bot-managed
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  server              Server               @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  members             MemberRole[]
+  channelOverwrites   ChannelPermissionOverwrite[] @relation("roleOverwrite")
+
+  @@index([serverId])
+  @@map("roles")
+}
+
+model MemberRole {
+  memberId String
+  roleId   String
+
+  member ServerMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  role   Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, roleId])
+  @@map("member_roles")
+}
+
+model ChannelPermissionOverwrite {
+  id          String  @id @default(cuid())
+  channelId   String
+  targetType  String  // 'ROLE' | 'MEMBER'
+  targetId    String  // role ID or user ID
+  allow       String  @default("0") // BigInt
+  deny        String  @default("0") // BigInt
+
+  channel     Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  role        Role?   @relation("roleOverwrite", fields: [targetId], references: [id])
+
+  @@unique([channelId, targetType, targetId])
+  @@map("channel_permission_overwrites")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CHANNELS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ChannelCategory {
+  id        String   @id @default(cuid())
+  serverId  String
+  name      String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  server   Server    @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  channels Channel[]
+
+  @@index([serverId])
+  @@map("channel_categories")
+}
+
+model Channel {
+  id            String      @id @default(cuid())
+  serverId      String?
+  categoryId    String?
+  name          String
+  type          String @default("TEXT")
+  position      Int         @default(0)
+  topic         String?
+  slowMode      Int         @default(0) // seconds
+  bitrate       Int         @default(64000)
+  userLimit     Int         @default(0)
+  isNsfw        Boolean     @default(false)
+  lastMessageId String?
+  lastMessageAt DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  server      Server?                    @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  category    ChannelCategory?           @relation(fields: [categoryId], references: [id])
+  messages    Message[]
+  overwrites  ChannelPermissionOverwrite[]
+  voicePresences VoiceRoomPresence[]
+  threads     Thread[]
+  pinnedMessages PinnedMessage[]
+  invites     ServerInvite[]
+
+  @@index([serverId])
+  @@index([categoryId])
+  @@map("channels")
+}
+
+model VoiceRoomPresence {
+  id           String   @id @default(cuid())
+  userId       String
+  channelId    String
+  isMuted      Boolean  @default(false)
+  isDeafened   Boolean  @default(false)
+  isStreaming  Boolean  @default(false)
+  isVideoOn    Boolean  @default(false)
+  joinedAt     DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channelId])
+  @@map("voice_room_presences")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MESSAGES
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Message {
+  id         String      @id @default(cuid())
+  channelId  String
+  authorId   String
+  content    String
+  type       String @default("DEFAULT")
+  replyToId  String?
+  threadId   String?
+  isPinned   Boolean     @default(false)
+  isEdited   Boolean     @default(false)
+  editedAt   DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  channel     Channel           @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author      User              @relation(fields: [authorId], references: [id])
+  replyTo     Message?          @relation("replies", fields: [replyToId], references: [id])
+  replies     Message[]         @relation("replies")
+  attachments MessageAttachment[]
+  reactions   MessageReaction[]
+  pinnedIn    PinnedMessage?
+  thread      Thread?           @relation("threadParent", fields: [threadId], references: [id])
+
+  @@index([channelId, createdAt])
+  @@index([authorId])
+  @@map("messages")
+}
+
+model MessageAttachment {
+  id          String   @id @default(cuid())
+  messageId   String
+  storageKey  String
+  filename    String
+  size        Int
+  contentType String
+  width       Int?
+  height      Int?
+  createdAt   DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("message_attachments")
+}
+
+model MessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String   // unicode char or custom emoji ID
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+  @@map("message_reactions")
+}
+
+model PinnedMessage {
+  id        String   @id @default(cuid())
+  channelId String
+  messageId String   @unique
+  pinnedAt  DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([channelId])
+  @@map("pinned_messages")
+}
+
+model Thread {
+  id            String   @id @default(cuid())
+  channelId     String
+  parentMessageId String?
+  name          String
+  creatorId     String
+  messageCount  Int      @default(0)
+  isLocked      Boolean  @default(false)
+  isArchived    Boolean  @default(false)
+  archivedAt    DateTime?
+  autoArchiveMins Int    @default(1440)
+  createdAt     DateTime @default(now())
+
+  channel  Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  creator  User      @relation(fields: [creatorId], references: [id])
+  messages Message[] @relation("threadParent")
+
+  @@index([channelId])
+  @@map("threads")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DIRECT MESSAGES
+// ─────────────────────────────────────────────────────────────────────────────
+
+model DMRoom {
+  id        String      @id @default(cuid())
+  type      String  @default("DIRECT")
+  name      String?
+  iconKey   String?
+  createdAt DateTime    @default(now())
+
+  members   DMRoomMember[]
+  messages  DMMessage[]
+
+  @@map("dm_rooms")
+}
+
+model DMRoomMember {
+  roomId       String
+  userId       String
+  lastReadAt   DateTime?
+  isHidden     Boolean  @default(false)
+  joinedAt     DateTime @default(now())
+
+  room DMRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  @@map("dm_room_members")
+}
+
+model DMMessage {
+  id        String   @id @default(cuid())
+  roomId    String
+  authorId  String
+  content   String
+  replyToId String?
+  isEdited  Boolean  @default(false)
+  editedAt  DateTime?
+  createdAt DateTime @default(now())
+
+  room     DMRoom            @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  author   User              @relation(fields: [authorId], references: [id])
+  replyTo  DMMessage?        @relation("dm_replies", fields: [replyToId], references: [id])
+  replies  DMMessage[]       @relation("dm_replies")
+  attachments DMMessageAttachment[]
+
+  @@index([roomId, createdAt])
+  @@map("dm_messages")
+}
+
+model DMMessageAttachment {
+  id          String   @id @default(cuid())
+  messageId   String
+  storageKey  String
+  filename    String
+  size        Int
+  contentType String
+  width       Int?
+  height      Int?
+
+  message DMMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("dm_message_attachments")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INVITES
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ServerInvite {
+  id         String    @id @default(cuid())
+  code       String    @unique
+  serverId   String
+  channelId  String
+  creatorId  String
+  maxUses    Int?
+  usedCount  Int       @default(0)
+  maxAge     Int?      // seconds; null = infinite
+  isTemporary Boolean  @default(false)
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  server  Server  @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  channel Channel @relation(fields: [channelId], references: [id])
+  creator User    @relation("inviteCreator", fields: [creatorId], references: [id])
+
+  @@index([code])
+  @@map("server_invites")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      String
+  actorId   String?
+  title     String
+  body      String
+  linkUrl   String?
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PREMIUM & BILLING
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Product {
+  id          String  @id @default(cuid())
+  stripeId    String  @unique
+  name        String
+  description String?
+  tier        String
+  isActive    Boolean @default(true)
+
+  prices  Price[]
+  @@map("products")
+}
+
+model Price {
+  id             String   @id @default(cuid())
+  stripeId       String   @unique
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id])
+  unitAmount     Int      // cents
+  currency       String   @default("try")
+  interval       String   // 'month' | 'year'
+  intervalCount  Int      @default(1)
+  isActive       Boolean  @default(true)
+
+  subscriptions Subscription[]
+  @@map("prices")
+}
+
+model Subscription {
+  id                  String             @id @default(cuid())
+  userId              String
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  priceId             String
+  price               Price              @relation(fields: [priceId], references: [id])
+  stripeId            String             @unique
+  stripeCustomerId    String
+  status              String @default("INCOMPLETE")
+  currentPeriodStart  DateTime
+  currentPeriodEnd    DateTime
+  cancelAtPeriodEnd   Boolean            @default(false)
+  canceledAt          DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  invoices Invoice[]
+  @@index([userId])
+  @@map("subscriptions")
+}
+
+model Invoice {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  stripeId       String   @unique
+  amount         Int      // cents
+  currency       String
+  status         String   // 'paid' | 'unpaid' | 'void'
+  pdfUrl         String?
+  createdAt      DateTime @default(now())
+
+  @@map("invoices")
+}
+
+model WebhookEvent {
+  id            String   @id @default(cuid())
+  stripeEventId String   @unique
+  type          String   // e.g. 'invoice.paid', 'customer.subscription.updated'
+  status        String   @default("RECEIVED") // RECEIVED | PROCESSED | FAILED
+  payload       String?  // JSON snapshot for debugging
+  error         String?
+  processedAt   DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([type])
+  @@index([status])
+  @@map("webhook_events")
+}
+
+model BoostInventory {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  totalBoosts  Int      @default(0)
+  usedBoosts   Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@map("boost_inventories")
+}
+
+model ServerBoost {
+  id         String   @id @default(cuid())
+  serverId   String
+  userId     String
+  startedAt  DateTime @default(now())
+  endsAt     DateTime?
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([serverId])
+  @@map("server_boosts")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COSMETICS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model CosmeticItem {
+  id           String      @id @default(cuid())
+  key          String      @unique
+  name         String
+  description  String?
+  type         String
+  requiredTier String
+  previewUrl   String?
+  price        Int         @default(0) // cents, 0 = included with tier
+  isLimited    Boolean     @default(false)
+  availableUntil DateTime?
+  createdAt    DateTime    @default(now())
+
+  entitlements UserEntitlement[]
+  @@map("cosmetic_items")
+}
+
+model UserEntitlement {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cosmeticId  String
+  cosmetic    CosmeticItem @relation(fields: [cosmeticId], references: [id])
+  source      String   // 'subscription' | 'purchase' | 'gift' | 'reward'
+  expiresAt   DateTime?
+  grantedAt   DateTime @default(now())
+
+  @@unique([userId, cosmeticId])
+  @@map("user_entitlements")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SERVER MEDIA
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ServerEmoji {
+  id         String   @id @default(cuid())
+  serverId   String
+  name       String
+  imageKey   String
+  isAnimated Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, name])
+  @@map("server_emojis")
+}
+
+model ServerSticker {
+  id          String   @id @default(cuid())
+  serverId    String
+  name        String
+  description String?
+  imageKey    String
+  createdAt   DateTime @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@map("server_stickers")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MODERATION
+// ─────────────────────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String         @id @default(cuid())
+  serverId   String
+  actorId    String
+  action     String
+  targetId   String?
+  targetType String?        // 'User' | 'Channel' | 'Role' | 'Message'
+  reason     String?
+  changes    String?
+  createdAt  DateTime       @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  actor  User   @relation("auditActor", fields: [actorId], references: [id])
+
+  @@index([serverId, createdAt])
+  @@map("audit_logs")
+}
+
+model Report {
+  id            String    @id @default(cuid())
+  reporterId    String
+  targetType    String    // 'User' | 'Message' | 'Server'
+  targetId      String
+  reason        String
+  details       String?
+  status        String    @default("PENDING") // PENDING | IN_REVIEW | RESOLVED | DISMISSED
+  priority      String    @default("NORMAL") // LOW | NORMAL | HIGH | URGENT
+  assignedToId  String?
+  assignedAt    DateTime?
+  notes         String?
+  reviewedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  reporter   User  @relation("reporter", fields: [reporterId], references: [id])
+  assignedTo User? @relation("reportAssignee", fields: [assignedToId], references: [id])
+
+  @@index([status])
+  @@index([priority])
+  @@index([assignedToId])
+  @@map("reports")
+}
+
+model UserBan {
+  id        String    @id @default(cuid())
+  serverId  String
+  userId    String
+  reason    String?
+  bannedAt  DateTime  @default(now())
+  expiresAt DateTime?
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, userId])
+  @@map("user_bans")
+}
+
+model ServerMute {
+  id        String    @id @default(cuid())
+  serverId  String
+  userId    String
+  reason    String?
+  mutedAt   DateTime  @default(now())
+  expiresAt DateTime?
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, userId])
+  @@map("server_mutes")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MODERATION
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ModerationAction {
+  id          String    @id @default(cuid())
+  targetId    String
+  actorId     String
+  type        String    // WARN | MUTE | TIMEOUT | SUSPEND | BAN
+  reason      String
+  duration    Int?      // Duration in minutes (null = permanent)
+  expiresAt   DateTime?
+  isActive    Boolean   @default(true)
+  revokedAt   DateTime?
+  revokedById String?
+  revokeReason String?
+  reportId    String?   // Linked report if any
+  notes       String?
+  createdAt   DateTime  @default(now())
+
+  target User @relation("modTarget", fields: [targetId], references: [id])
+  actor  User @relation("modActor", fields: [actorId], references: [id])
+
+  @@index([targetId])
+  @@index([actorId])
+  @@index([type])
+  appeals  Appeal[]
+
+  @@index([isActive])
+  @@map("moderation_actions")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// APPEALS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Appeal {
+  id                  String    @id @default(cuid())
+  userId              String
+  moderationActionId  String
+  status              String    @default("PENDING") // PENDING | APPROVED | DENIED | WITHDRAWN
+  reason              String    // User's appeal reason
+  userStatement       String?   // Extended statement
+  reviewedAt          DateTime?
+  reviewedById        String?
+  reviewNotes         String?   // Admin review notes
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user             User             @relation("appealUser", fields: [userId], references: [id])
+  reviewer         User?            @relation("appealReviewer", fields: [reviewedById], references: [id])
+  moderationAction ModerationAction @relation(fields: [moderationActionId], references: [id])
+
+  @@index([userId])
+  @@index([moderationActionId])
+  @@index([status])
+  @@map("appeals")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// WEBHOOKS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Webhook {
+  id        String   @id @default(cuid())
+  serverId  String
+  channelId String
+  name      String
+  avatarKey String?
+  token     String   @unique
+  createdAt DateTime @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@map("webhooks")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

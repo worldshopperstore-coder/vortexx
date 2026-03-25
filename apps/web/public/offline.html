@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline — Vortex</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #111214;
+      color: #dbdee1;
+      font-family: system-ui, sans-serif;
+      gap: 16px;
+    }
+    h1 { font-size: 1.5rem; color: #fff; }
+    p { color: #949ba4; font-size: 0.9rem; }
+    button {
+      margin-top: 8px;
+      padding: 8px 20px;
+      border-radius: 6px;
+      background: #5865f2;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover { background: #4752c4; }
+  </style>
+</head>
+<body>
+  <svg width="64" height="64" viewBox="0 0 36 36" fill="#5865f2">
+    <path d="M13 10h10v2H13zM13 14h10v2H13zM13 18h7v2h-7z"/>
+    <path fill-rule="evenodd" d="M4 6a2 2 0 012-2h24a2 2 0 012 2v18a2 2 0 01-2 2H20l-4 4-4-4H6a2 2 0 01-2-2V6zm2 0v18h10.83l1.17 1.17L19.17 24H30V6H6z"/>
+  </svg>
+  <h1>You're offline</h1>
+  <p>Check your internet connection and try again.</p>
+  <button onclick="window.location.reload()">Retry</button>
+</body>
+</html>

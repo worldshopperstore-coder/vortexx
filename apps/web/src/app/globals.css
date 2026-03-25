@@ -1,0 +1,282 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Layout dimensions */
+    --sidebar-w: 72px;
+    --channel-w: 240px;
+    --member-w: 240px;
+    --header-h: 48px;
+    --radius: 8px;
+
+    /* Premium brand tokens */
+    --color-brand:   107 70 254;   /* HSL components for brand-500 */
+    --color-premium: 167 139 250;  /* aurora purple */
+    --color-gold:    244 185 66;   /* premium gold */
+
+    /* Spacing rhythm */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+
+    /* Chat font size (controlled by appearance store) */
+    --chat-font-size: 15px;
+    --chat-line-height: 1.6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    @apply bg-surface-900 text-surface-50 font-sans;
+    overflow: hidden;
+    height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Thin scrollbar */
+  ::-webkit-scrollbar       { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-surface-400 rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-surface-300; }
+
+  /* Selection */
+  ::selection { @apply bg-brand-500/30 text-brand-100; }
+
+  /* Radix / portal z override */
+  [data-radix-popper-content-wrapper] { z-index: 150 !important; }
+}
+
+@layer components {
+  /* ─── Message content ───────────────────────────── */
+  .message-content {
+    font-size: var(--chat-font-size);
+    line-height: var(--chat-line-height);
+    @apply text-surface-50 break-words;
+
+    strong { @apply font-bold; }
+    em     { @apply italic; }
+    del    { @apply line-through; }
+    u      { @apply underline; }
+
+    code {
+      @apply font-mono text-xs bg-surface-500 px-1 py-0.5 rounded border border-surface-400;
+    }
+    pre {
+      @apply font-mono text-xs bg-surface-800 p-3 rounded-md border border-surface-400 overflow-x-auto my-1;
+      code { @apply bg-transparent border-0 p-0; }
+    }
+    blockquote {
+      @apply border-l-4 border-brand-500/50 pl-3 my-1 text-surface-100;
+    }
+    a { @apply text-brand-400 hover:underline; }
+
+    .mention {
+      @apply bg-brand-500/20 text-brand-300 px-1 py-0.5 rounded cursor-pointer
+             hover:bg-brand-500/40 hover:text-brand-200 transition-colors;
+    }
+    .channel-mention {
+      @apply bg-surface-500 text-brand-400 px-1 py-0.5 rounded cursor-pointer
+             hover:bg-brand-500/20 hover:text-brand-300 transition-colors;
+    }
+  }
+
+  /* ─── Sidebar server icon ───────────────────────── */
+  .sidebar-item {
+    @apply relative flex items-center justify-center w-12 h-12 rounded-[24px] cursor-pointer
+           bg-surface-800 transition-all duration-200
+           hover:rounded-[16px] hover:bg-brand-500 hover:shadow-glow-sm;
+
+    &.active {
+      @apply rounded-[16px] bg-brand-500 shadow-glow-sm;
+    }
+  }
+
+  /* ─── Channel list button ───────────────────────── */
+  .channel-btn {
+    @apply flex items-center gap-1.5 px-2 py-[5px] rounded-md cursor-pointer text-[14px]
+           text-surface-200 hover:bg-surface-500/50 hover:text-surface-50 transition-colors duration-150;
+
+    &.active {
+      @apply bg-surface-500/70 text-surface-50;
+    }
+  }
+
+  /* ─── Form input ────────────────────────────────── */
+  .vortex-input {
+    @apply w-full bg-surface-800 border border-surface-400 rounded-lg px-3 py-2.5
+           text-sm text-surface-50 placeholder:text-surface-300
+           focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500
+           transition-colors duration-150;
+  }
+
+  /* ─── Button system ─────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium rounded-lg
+           transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed
+           focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:ring-offset-1
+           focus:ring-offset-surface-900 select-none;
+  }
+  .btn-primary { @apply btn bg-brand-500 hover:bg-brand-600 active:scale-[0.97] text-white px-4 py-2.5 text-sm shadow-glow-sm hover:shadow-glow-brand; }
+  .btn-ghost   { @apply btn bg-transparent hover:bg-surface-500/50 text-surface-100 hover:text-surface-50 px-3 py-2 text-sm; }
+  .btn-danger  { @apply btn bg-danger hover:bg-red-600 active:scale-[0.97] text-white px-4 py-2.5 text-sm; }
+  .btn-premium { @apply btn text-white px-4 py-2.5 text-sm font-semibold; background: linear-gradient(135deg, #8B5CF6 0%, #6B46FE 50%, #4338CA 100%); }
+  .btn-sm      { @apply text-xs px-3 py-1.5; }
+  .btn-icon    { @apply w-9 h-9 p-0 rounded-lg; }
+
+  /* ─── Card / surface ────────────────────────────── */
+  .card {
+    @apply bg-surface-800 rounded-xl border border-surface-700/50 shadow-card;
+  }
+  .card-hover {
+    @apply card transition-all duration-200 hover:border-surface-600 hover:shadow-depth-sm cursor-pointer;
+  }
+
+  /* ─── Premium profile card ──────────────────────── */
+  .profile-card {
+    @apply bg-surface-800 rounded-2xl overflow-hidden shadow-modal border border-surface-700/40;
+  }
+
+  /* ─── Glass surface ─────────────────────────────── */
+  .glass-card {
+    @apply backdrop-blur-premium bg-surface-800/70 border border-white/5 rounded-2xl shadow-depth-lg;
+  }
+  .glass-panel {
+    @apply backdrop-blur-md bg-surface-900/80 border border-surface-700/50;
+  }
+
+  /* ─── Premium badge ─────────────────────────────── */
+  .badge-premium {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold tracking-wide;
+    background: linear-gradient(135deg, #a78bfa, #6B46FE);
+    color: white;
+  }
+  .badge-gold {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold tracking-wide;
+    background: linear-gradient(135deg, #f4b942, #e48f12);
+    color: #1a0e00;
+  }
+
+  /* ─── Shimmer loading skeleton ──────────────────── */
+  .skeleton {
+    @apply rounded-lg bg-surface-700 animate-pulse;
+  }
+  .shimmer {
+    background: linear-gradient(90deg, #1c1e24 25%, #232530 50%, #1c1e24 75%);
+    background-size: 200% 100%;
+    @apply animate-shimmer rounded-lg;
+  }
+
+  /* ─── Status ring (avatar wrapper) ─────────────── */
+  .status-ring {
+    @apply relative;
+    &::after {
+      content: '';
+      @apply absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-surface-800;
+      background: var(--status-color, #747f8d);
+    }
+  }
+  .status-online  { --status-color: theme(colors.online); }
+  .status-idle    { --status-color: theme(colors.idle); }
+  .status-dnd     { --status-color: theme(colors.dnd); }
+  .status-offline { --status-color: theme(colors.offline); }
+
+  /* ─── Voice room cards ──────────────────────────── */
+  .voice-room {
+    @apply bg-surface-700/50 rounded-xl p-3 border border-surface-600/30 transition-all duration-200 hover:border-brand-500/30;
+  }
+
+  /* ─── Separator ─────────────────────────────────── */
+  .divider {
+    @apply h-px w-full bg-surface-700/60 my-4;
+  }
+  .divider-v {
+    @apply w-px bg-surface-700/60 self-stretch mx-3;
+  }
+
+  /* ─── Notification dot ──────────────────────────── */
+  .notif-dot {
+    @apply absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full
+           bg-danger text-white text-[10px] font-bold flex items-center justify-center;
+  }
+}
+
+@layer utilities {
+  /* Scrollbar */
+  .no-scrollbar                      { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar   { display: none; }
+  .scrollbar-thin                    { scrollbar-width: thin; }
+
+  /* Glass */
+  .glass { @apply backdrop-blur-md bg-surface-800/80; }
+
+  /* Gradients */
+  .gradient-brand {
+    @apply bg-gradient-to-br from-brand-500 to-purple-700;
+  }
+  .gradient-premium {
+    background: linear-gradient(135deg, #8B5CF6 0%, #6B46FE 50%, #4338CA 100%);
+  }
+  .gradient-gold {
+    background: linear-gradient(135deg, #f4b942 0%, #e48f12 100%);
+  }
+  .gradient-aurora {
+    background: linear-gradient(135deg, #a78bfa 0%, #6B46FE 40%, #06b6d4 100%);
+    background-size: 200% 200%;
+    @apply animate-aurora;
+  }
+
+  /* Text effects */
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand-400 to-purple-400 bg-clip-text text-transparent;
+  }
+  .text-gradient-gold {
+    background: linear-gradient(135deg, #f4b942, #e48f12);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .text-gradient-aurora {
+    background: linear-gradient(135deg, #a78bfa, #6B46FE, #38bdf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Animated shimmer text */
+  .text-shimmer {
+    background: linear-gradient(90deg, #a78bfa 0%, #f9a8d4 30%, #6B46FE 60%, #a78bfa 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    @apply animate-shimmer;
+  }
+
+  /* Glow effects */
+  .glow-brand { @apply shadow-glow-brand; }
+  .glow-pulse { @apply animate-glow-pulse; }
+
+  /* Truncate */
+  .truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Premium border */
+  .border-premium {
+    border: 1px solid transparent;
+    background-clip: padding-box;
+    background-image: linear-gradient(135deg, #a78bfa33, #6B46FE33);
+    position: relative;
+  }
+}
+

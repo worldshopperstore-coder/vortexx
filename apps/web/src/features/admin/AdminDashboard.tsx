@@ -1,0 +1,267 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { adminService } from '@/services/admin.service';
+import {
+  Users, Server, CreditCard, AlertTriangle,
+  MessageSquare, Hash, Shield, TrendingUp,
+} from 'lucide-react';
+
+interface DashboardStats {
+  users: { total: number; active24h: number; disabled: number; premium: number };
+  servers: { total: number };
+  subscriptions: { active: number };
+  reports: { pending: number; total: number };
+  content: { messages: number; channels: number };
+}
+
+interface RecentReport {
+  id: string;
+  targetType: string;
+  targetId: string;
+  reason: string;
+  status: string;
+  createdAt: string;
+  reporter: { id: string; username: string; tag: string; avatarKey: string | null };
+}
+
+interface RecentUser {
+  id: string;
+  username: string;
+  tag: string;
+  email: string;
+  avatarKey: string | null;
+  premiumTier: string;
+  role: string;
+  isVerified: boolean;
+  isDisabled: boolean;
+  createdAt: string;
+}
+
+function StatCard({ icon: Icon, label, value, sub, color }: {
+  icon: React.ElementType;
+  label: string;
+  value: number;
+  sub?: string;
+  color: string;
+}) {
+  return (
+    <div className="bg-zinc-800/60 border border-zinc-700/50 rounded-xl p-5 flex items-start gap-4">
+      <div className={`p-3 rounded-lg ${color}`}>
+        <Icon className="w-5 h-5 text-white" />
+      </div>
+      <div>
+        <p className="text-2xl font-bold text-white">{value.toLocaleString('tr-TR')}</p>
+        <p className="text-sm text-zinc-400">{label}</p>
+        {sub && <p className="text-xs text-zinc-500 mt-1">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
+function formatDate(dateStr: string) {
+  return new Date(dateStr).toLocaleDateString('tr-TR', {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+export default function AdminDashboard() {
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [reports, setReports] = useState<RecentReport[]>([]);
+  const [users, setUsers] = useState<RecentUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [s, r, u] = await Promise.all([
+          adminService.getDashboardStats(),
+          adminService.getRecentReports(5),
+          adminService.getRecentUsers(5),
+        ]);
+        if (!s || !s.users) {
+          setError('Dashboard verisi beklenmeyen formatta');
+          return;
+        }
+        setStats(s);
+        setReports(Array.isArray(r) ? r : r?.data ?? []);
+        setUsers(Array.isArray(u) ? u : u?.data ?? []);
+      } catch (err: any) {
+        setError(err?.response?.data?.message || 'Veriler yüklenemedi');
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="p-6 space-y-4">
+        <h1 className="text-2xl font-bold text-white">Admin Dashboard</h1>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="bg-zinc-800/60 border border-zinc-700/50 rounded-xl p-5 h-24 animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6">
+        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-red-400">
+          {error}
+        </div>
+      </div>
+    );
+  }
+
+  if (!stats) return null;
+
+  return (
+    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+          <Shield className="w-6 h-6 text-indigo-400" />
+          Admin Dashboard
+        </h1>
+        <span className="text-xs text-zinc-500">
+          Son güncelleme: {formatDate(new Date().toISOString())}
+        </span>
+      </div>
+
+      {/* Navigation */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <Link href="/admin" className="px-4 py-2 text-sm font-medium rounded-lg bg-indigo-600 text-white">
+          Dashboard
+        </Link>
+        <Link href="/admin/users" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Kullanıcılar
+        </Link>
+        <Link href="/admin/servers" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Sunucular
+        </Link>
+        <Link href="/admin/reports" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Raporlar
+        </Link>
+        <Link href="/admin/audit-logs" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Audit Log
+        </Link>
+        <Link href="/admin/content" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          İçerik
+        </Link>
+        <Link href="/admin/roles" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Roller
+        </Link>
+        <Link href="/admin/report-queue" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Rapor Kuyruğu
+        </Link>
+        <Link href="/admin/moderation" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Moderasyon
+        </Link>
+        <Link href="/admin/moderation-history" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Mod Geçmişi
+        </Link>
+        <Link href="/admin/appeals" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          İtirazlar
+        </Link>
+      </div>
+
+      {/* Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={Users} label="Toplam Kullanıcı" value={stats.users.total}
+          sub={`${stats.users.active24h} aktif (24s)`} color="bg-blue-600" />
+        <StatCard icon={Server} label="Toplam Sunucu" value={stats.servers.total}
+          color="bg-emerald-600" />
+        <StatCard icon={CreditCard} label="Premium Kullanıcı" value={stats.users.premium}
+          sub={`${stats.subscriptions.active} aktif abonelik`} color="bg-amber-600" />
+        <StatCard icon={AlertTriangle} label="Bekleyen Rapor" value={stats.reports.pending}
+          sub={`${stats.reports.total} toplam rapor`} color="bg-red-600" />
+        <StatCard icon={MessageSquare} label="Toplam Mesaj" value={stats.content.messages}
+          color="bg-purple-600" />
+        <StatCard icon={Hash} label="Toplam Kanal" value={stats.content.channels}
+          color="bg-cyan-600" />
+        <StatCard icon={TrendingUp} label="Aktif Abonelik" value={stats.subscriptions.active}
+          color="bg-yellow-600" />
+        <StatCard icon={Users} label="Devre Dışı Hesap" value={stats.users.disabled}
+          color="bg-zinc-600" />
+      </div>
+
+      {/* Recent Reports & Users */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Recent Reports */}
+        <div className="bg-zinc-800/60 border border-zinc-700/50 rounded-xl p-5">
+          <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-400" />
+            Son Raporlar
+          </h2>
+          {reports.length === 0 ? (
+            <p className="text-sm text-zinc-500">Bekleyen rapor yok</p>
+          ) : (
+            <div className="space-y-3">
+              {reports.map((r) => (
+                <div key={r.id} className="flex items-center justify-between bg-zinc-900/50 rounded-lg p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-white truncate">{r.reason}</p>
+                    <p className="text-xs text-zinc-500">
+                      {r.targetType} • {r.reporter.username}#{r.reporter.tag} • {formatDate(r.createdAt)}
+                    </p>
+                  </div>
+                  <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-yellow-500/20 text-yellow-400">
+                    {r.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Recent Users */}
+        <div className="bg-zinc-800/60 border border-zinc-700/50 rounded-xl p-5">
+          <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+            <Users className="w-4 h-4 text-blue-400" />
+            Son Kayıt Olan Kullanıcılar
+          </h2>
+          {users.length === 0 ? (
+            <p className="text-sm text-zinc-500">Henüz kullanıcı yok</p>
+          ) : (
+            <div className="space-y-3">
+              {users.map((u) => (
+                <div key={u.id} className="flex items-center justify-between bg-zinc-900/50 rounded-lg p-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center text-xs text-white font-medium shrink-0">
+                      {u.username[0]?.toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm text-white truncate">
+                        {u.username}
+                        <span className="text-zinc-500">#{u.tag}</span>
+                      </p>
+                      <p className="text-xs text-zinc-500">{formatDate(u.createdAt)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {u.premiumTier !== 'NONE' && (
+                      <span className="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-400">
+                        {u.premiumTier === 'VORTEX_ULTRA' ? 'Ultra' : 'Plus'}
+                      </span>
+                    )}
+                    {u.isDisabled && (
+                      <span className="px-2 py-0.5 text-xs rounded-full bg-red-500/20 text-red-400">
+                        Devre Dışı
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

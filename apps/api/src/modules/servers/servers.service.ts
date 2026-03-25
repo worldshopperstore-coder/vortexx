@@ -1,0 +1,376 @@
+import {
+  Injectable, NotFoundException, ForbiddenException, ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { StorageService } from '../storage/storage.service';
+import { CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateChannelDto, CreateInviteDto } from './dto/server.dto';
+import { ChannelType } from '../../common/constants/types';
+import { randomBytes } from 'crypto';
+
+// Default role permissions: READ + MESSAGE
+const DEFAULT_EVERYONE_PERMISSIONS = BigInt('1024'); // VIEW_CHANNEL + SEND_MESSAGES + READ_MESSAGE_HISTORY
+const SERVER_MEMBER_SELECT = {
+  user: { select: { id: true, username: true, displayName: true, tag: true, avatarKey: true, status: true, premiumTier: true } },
+  nickname: true, joinedAt: true,
+  roles: { include: { role: { select: { id: true, name: true, color: true, position: true } } } },
+};
+
+@Injectable()
+export class ServersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
+
+  // ── CREATE ──────────────────────────────────────────────
+  async createServer(ownerId: string, dto: CreateServerDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const server = await tx.server.create({
+        data: {
+          name: dto.name,
+          description: dto.description,
+          ownerId,
+          // Otomatik @everyone rolü
+          roles: {
+            create: {
+              name: '@everyone',
+              position: 0,
+              permissions: DEFAULT_EVERYONE_PERMISSIONS.toString(),
+              isDefault: true,
+            },
+          },
+        },
+        include: { roles: true },
+      });
+
+      const everyoneRole = server.roles.find((r) => r.isDefault)!;
+
+      // Varsayılan kategoriler ve kanallar
+      const category = await tx.channelCategory.create({
+        data: { serverId: server.id, name: 'GENEL', position: 0 },
+      });
+
+      await tx.channel.createMany({
+        data: [
+          { serverId: server.id, categoryId: category.id, name: 'genel', type: ChannelType.TEXT, position: 0 },
+          { serverId: server.id, categoryId: category.id, name: 'Genel Ses', type: ChannelType.VOICE, position: 1 },
+        ],
+      });
+
+      // Sunucu sahibini üye olarak ekle (admin yetkileriyle)
+      await tx.serverMember.create({
+        data: { serverId: server.id, userId: ownerId },
+      });
+
+      return tx.server.findUnique({
+        where: { id: server.id },
+        include: { channels: { orderBy: { position: 'asc' } }, roles: true },
+      });
+    });
+  }
+
+  // ── GET ─────────────────────────────────────────────────
+  async getServer(serverId: string, userId: string) {
+    await this.assertMember(serverId, userId);
+    return this.prisma.server.findUnique({
+      where: { id: serverId },
+      include: {
+        channels: { orderBy: { position: 'asc' }, include: { category: true } },
+        categories: { orderBy: { position: 'asc' } },
+        roles: { orderBy: { position: 'asc' } },
+        _count: { select: { members: true } },
+      },
+    });
+  }
+
+  async getUserServers(userId: string) {
+    const memberships = await this.prisma.serverMember.findMany({
+      where: { userId },
+      include: {
+        server: {
+          select: {
+            id: true, name: true, iconKey: true, isDiscoverable: true, ownerId: true,
+            _count: { select: { members: true } },
+          },
+        },
+      },
+      orderBy: { joinedAt: 'asc' },
+    });
+    return memberships.map((m) => m.server);
+  }
+
+  // ── UPDATE ──────────────────────────────────────────────
+  async updateServer(serverId: string, userId: string, dto: UpdateServerDto) {
+    await this.assertPermission(serverId, userId, BigInt('8')); // MANAGE_SERVER
+
+    if (dto.vanityUrl) {
+      const taken = await this.prisma.server.findFirst({ where: { vanityUrl: dto.vanityUrl, id: { not: serverId } } });
+      if (taken) throw new ConflictException('Bu vanity URL zaten kullanımda');
+    }
+
+    return this.prisma.server.update({ where: { id: serverId }, data: dto });
+  }
+
+  async updateServerIcon(serverId: string, userId: string, file: Express.Multer.File) {
+    await this.assertPermission(serverId, userId, BigInt('8'));
+    const url = await this.storage.uploadServerIcon(serverId, file);
+    return this.prisma.server.update({ where: { id: serverId }, data: { iconKey: url } });
+  }
+
+  async deleteServer(serverId: string, userId: string) {
+    await this.assertOwner(serverId, userId);
+    await this.prisma.server.delete({ where: { id: serverId } });
+    return { message: 'Sunucu silindi' };
+  }
+
+  // ── MEMBERS ──────────────────────────────────────────────
+  async getMembers(serverId: string, userId: string, limit = 50, cursor?: string) {
+    await this.assertMember(serverId, userId);
+    const members = await this.prisma.serverMember.findMany({
+      where: { serverId },
+      include: SERVER_MEMBER_SELECT,
+      take: limit,
+      ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+      orderBy: { joinedAt: 'asc' },
+    });
+    return members;
+  }
+
+  async kickMember(serverId: string, targetId: string, executorId: string, reason?: string) {
+    await this.assertPermission(serverId, executorId, BigInt('8192')); // KICK_MEMBERS
+    if (targetId === executorId) throw new BadRequestException('Kendinizi atamazsınız');
+    await this.assertOwnerIsNotTarget(serverId, targetId);
+
+    await this.prisma.serverMember.delete({ where: { userId_serverId: { userId: targetId, serverId } } });
+
+    await this.prisma.auditLog.create({
+      data: { serverId, actorId: executorId, targetId, action: 'MEMBER_KICK', reason },
+    });
+
+    return { message: 'Üye atıldı' };
+  }
+
+  async banMember(serverId: string, targetId: string, executorId: string, reason?: string, deleteMessageDays = 0) {
+    await this.assertPermission(serverId, executorId, BigInt('4')); // BAN_MEMBERS
+    if (targetId === executorId) throw new BadRequestException('Kendinizi yasaklayamazsınız');
+    await this.assertOwnerIsNotTarget(serverId, targetId);
+
+    await this.prisma.$transaction([
+      this.prisma.serverMember.deleteMany({ where: { serverId, userId: targetId } }),
+      this.prisma.userBan.upsert({
+        where: { serverId_userId: { serverId, userId: targetId } },
+        create: { serverId, userId: targetId, reason },
+        update: { reason },
+      }),
+      this.prisma.auditLog.create({ data: { serverId, actorId: executorId, targetId, action: 'MEMBER_BAN', reason } }),
+    ]);
+
+    return { message: 'Üye yasaklandı' };
+  }
+
+  async unbanMember(serverId: string, targetId: string, executorId: string) {
+    await this.assertPermission(serverId, executorId, BigInt('4'));
+    await this.prisma.userBan.delete({
+      where: { serverId_userId: { serverId, userId: targetId } },
+    });
+    return { message: 'Yasak kaldırıldı' };
+  }
+
+  async getBans(serverId: string, userId: string) {
+    await this.assertPermission(serverId, userId, BigInt('4'));
+    return this.prisma.userBan.findMany({
+      where: { serverId },
+    });
+  }
+
+  async updateMemberNick(serverId: string, targetId: string, executorId: string, nick: string | null) {
+    const isSelf = targetId === executorId;
+    if (!isSelf) {
+      await this.assertPermission(serverId, executorId, BigInt('134217728')); // MANAGE_NICKNAMES
+    } else {
+      await this.assertPermission(serverId, executorId, BigInt('67108864')); // CHANGE_NICKNAME
+    }
+    return this.prisma.serverMember.update({
+      where: { userId_serverId: { userId: targetId, serverId } },
+      data: { nickname: nick },
+    });
+  }
+
+  // ── ROLES ────────────────────────────────────────────────
+  async createRole(serverId: string, userId: string, dto: CreateRoleDto) {
+    await this.assertPermission(serverId, userId, BigInt('268435456')); // MANAGE_ROLES
+
+    const maxPos = await this.prisma.role.aggregate({ where: { serverId }, _max: { position: true } });
+    return this.prisma.role.create({
+      data: {
+        serverId,
+        name: dto.name,
+        color: dto.color ?? 0,
+        hoist: dto.hoist ?? false,
+        mentionable: dto.mentionable ?? false,
+        position: (maxPos._max.position ?? 0) + 1,
+        permissions: '0',
+      },
+    });
+  }
+
+  async updateRole(serverId: string, roleId: string, userId: string, dto: UpdateRoleDto) {
+    await this.assertPermission(serverId, userId, BigInt('268435456'));
+    const role = await this.prisma.role.findFirst({ where: { id: roleId, serverId } });
+    if (!role) throw new NotFoundException('Rol bulunamadı');
+    if (role.isDefault) {
+      // Everyone rolünün izinlerini MANAGE_SERVER sahibi değiştirebilir
+    }
+
+    return this.prisma.role.update({ where: { id: roleId }, data: dto });
+  }
+
+  async deleteRole(serverId: string, roleId: string, userId: string) {
+    await this.assertPermission(serverId, userId, BigInt('268435456'));
+    const role = await this.prisma.role.findFirst({ where: { id: roleId, serverId } });
+    if (!role) throw new NotFoundException('Rol bulunamadı');
+    if (role.isDefault) throw new BadRequestException('@everyone rolü silinemez');
+
+    await this.prisma.role.delete({ where: { id: roleId } });
+    return { message: 'Rol silindi' };
+  }
+
+  async assignRole(serverId: string, targetId: string, roleId: string, executorId: string) {
+    await this.assertPermission(serverId, executorId, BigInt('268435456'));
+    const [member, role] = await Promise.all([
+      this.prisma.serverMember.findUnique({ where: { userId_serverId: { userId: targetId, serverId } } }),
+      this.prisma.role.findFirst({ where: { id: roleId, serverId } }),
+    ]);
+    if (!member) throw new NotFoundException('Üye bulunamadı');
+    if (!role) throw new NotFoundException('Rol bulunamadı');
+
+    await this.prisma.memberRole.upsert({
+      where: { memberId_roleId: { memberId: member.id, roleId } },
+      create: { memberId: member.id, roleId },
+      update: {},
+    });
+    return { message: 'Rol atandı' };
+  }
+
+  async removeRole(serverId: string, targetId: string, roleId: string, executorId: string) {
+    await this.assertPermission(serverId, executorId, BigInt('268435456'));
+    const member = await this.prisma.serverMember.findUnique({ where: { userId_serverId: { userId: targetId, serverId } } });
+    if (!member) throw new NotFoundException('Üye bulunamadı');
+
+    await this.prisma.memberRole.delete({ where: { memberId_roleId: { memberId: member.id, roleId } } });
+    return { message: 'Rol kaldırıldı' };
+  }
+
+  // ── INVITES ──────────────────────────────────────────────
+  async createInvite(serverId: string, channelId: string, creatorId: string, dto: CreateInviteDto) {
+    await this.assertPermission(serverId, creatorId, BigInt('1')); // CREATE_INVITE
+    const code = randomBytes(6).toString('base64url');
+    const expiresAt = dto.maxAge ? new Date(Date.now() + dto.maxAge * 1000) : null;
+
+    return this.prisma.serverInvite.create({
+      data: {
+        code,
+        serverId,
+        channelId,
+        creatorId,
+        maxUses: dto.maxUses ?? 0,
+        maxAge: dto.maxAge ?? 0,
+        expiresAt,
+        isTemporary: dto.temporary ?? false,
+      },
+      include: {
+        server: { select: { id: true, name: true, iconKey: true, _count: { select: { members: true } } } },
+        creator: { select: { id: true, username: true, displayName: true, tag: true } },
+      },
+    });
+  }
+
+  async joinByInvite(code: string, userId: string) {
+    const invite = await this.prisma.serverInvite.findUnique({
+      where: { code },
+      include: { server: true },
+    });
+
+    if (!invite) throw new NotFoundException('Davet bulunamadı');
+    if (invite.expiresAt && invite.expiresAt < new Date()) throw new ForbiddenException('Davetin süresi dolmuş');
+    if (invite.maxUses > 0 && (invite.maxUses && invite.usedCount >= invite.maxUses)) throw new ForbiddenException('Davet kullanım limitine ulaştı');
+
+    // Ban kontrolü
+    const ban = await this.prisma.userBan.findFirst({ where: { serverId: invite.serverId, userId } });
+    if (ban) throw new ForbiddenException('Bu sunucudan yasaklandınız');
+
+    const existing = await this.prisma.serverMember.findUnique({
+      where: { userId_serverId: { userId, serverId: invite.serverId } },
+    });
+    if (existing) return { alreadyMember: true, server: invite.server };
+
+    await this.prisma.$transaction([
+      this.prisma.serverMember.create({ data: { serverId: invite.serverId, userId } }),
+      this.prisma.serverInvite.update({ where: { id: invite.id }, data: { usedCount: { increment: 1 } } }),
+    ]);
+
+    return { joined: true, server: invite.server };
+  }
+
+  async leaveServer(serverId: string, userId: string) {
+    const server = await this.prisma.server.findUnique({ where: { id: serverId } });
+    if (!server) throw new NotFoundException('Sunucu bulunamadı');
+    if (server.ownerId === userId) throw new BadRequestException('Sunucu sahibi ayrılamaz. Önce sahipliği devredin.');
+
+    await this.prisma.serverMember.delete({ where: { userId_serverId: { userId, serverId } } });
+    return { message: 'Sunucudan ayrıldınız' };
+  }
+
+  // ── PRIVATE HELPERS ──────────────────────────────────────
+  private async assertMember(serverId: string, userId: string) {
+    const member = await this.prisma.serverMember.findUnique({
+      where: { userId_serverId: { userId, serverId } },
+    });
+    if (!member) throw new ForbiddenException('Bu sunucunun üyesi değilsiniz');
+    return member;
+  }
+
+  private async assertOwner(serverId: string, userId: string) {
+    const server = await this.prisma.server.findUnique({ where: { id: serverId } });
+    if (!server) throw new NotFoundException('Sunucu bulunamadı');
+    if (server.ownerId !== userId) throw new ForbiddenException('Bu işlem için sunucu sahibi olmanız gerekiyor');
+    return server;
+  }
+
+  private async assertOwnerIsNotTarget(serverId: string, targetId: string) {
+    const server = await this.prisma.server.findUnique({ where: { id: serverId } });
+    if (server?.ownerId === targetId) throw new ForbiddenException('Sunucu sahibine bu işlemi uygulayamazsınız');
+  }
+
+  async computePermissions(serverId: string, userId: string): Promise<bigint> {
+    const server = await this.prisma.server.findUnique({ where: { id: serverId } });
+    if (!server) return BigInt(0);
+    if (server.ownerId === userId) return BigInt('9223372036854775807'); // All permissions
+
+    const member = await this.prisma.serverMember.findUnique({
+      where: { userId_serverId: { userId, serverId } },
+      include: { roles: { include: { role: true } } },
+    });
+    if (!member) return BigInt(0);
+
+    const everyoneRole = await this.prisma.role.findFirst({ where: { serverId, isDefault: true } });
+    let perms = BigInt(everyoneRole?.permissions ?? '0');
+
+    for (const mr of member.roles) {
+      perms |= BigInt(mr.role.permissions);
+    }
+
+    // ADMINISTRATOR grants all
+    if (perms & BigInt('8')) return BigInt('9223372036854775807');
+
+    return perms;
+  }
+
+  private async assertPermission(serverId: string, userId: string, flag: bigint) {
+    const perms = await this.computePermissions(serverId, userId);
+    if (!(perms & flag) && !(perms & BigInt('8'))) {
+      throw new ForbiddenException('Bu işlem için yetkiniz yok');
+    }
+  }
+}
