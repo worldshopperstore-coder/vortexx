@@ -31,19 +31,19 @@ export interface RegisterPayload {
 
 export const authService = {
   async login(payload: LoginPayload) {
-    const { data } = await api.post<{ data: { accessToken: string; user: AuthUser; requiresTwoFactor?: boolean } }>(
+    const { data } = await api.post(
       '/auth/login',
       payload,
     );
-    return data.data;
+    return data;
   },
 
   async register(payload: RegisterPayload) {
-    const { data } = await api.post<{ data: { accessToken: string; user: AuthUser } }>(
+    const { data } = await api.post(
       '/auth/register',
       payload,
     );
-    return data.data;
+    return data;
   },
 
   async logout() {
@@ -55,8 +55,8 @@ export const authService = {
   },
 
   async refresh() {
-    const { data } = await api.post<{ data: { accessToken: string } }>('/auth/refresh');
-    return data.data;
+    const { data } = await api.post('/auth/refresh');
+    return data;
   },
 
   async verifyEmail(token: string) {
@@ -72,17 +72,17 @@ export const authService = {
   },
 
   async setup2FA() {
-    const { data } = await api.post<{ data: { secret: string; qrDataUrl: string } }>(
+    const { data } = await api.post(
       '/auth/2fa/setup',
     );
-    return data.data;
+    return data;
   },
 
   async confirm2FA(code: string) {
-    const { data } = await api.post<{ data: { backupCodes: string[] } }>('/auth/2fa/confirm', {
+    const { data } = await api.post('/auth/2fa/confirm', {
       code,
     });
-    return data.data;
+    return data;
   },
 
   async disable2FA(code: string) {
@@ -90,8 +90,8 @@ export const authService = {
   },
 
   async getSessions() {
-    const { data } = await api.get<{ data: unknown[] }>('/auth/sessions');
-    return data.data;
+    const { data } = await api.get('/auth/sessions');
+    return data;
   },
 
   async revokeSession(sessionId: string) {
@@ -99,11 +99,11 @@ export const authService = {
   },
 
   async supabaseSync(accessToken: string) {
-    const { data } = await api.post<{ data: { user: AuthUser } }>(
+    const { data } = await api.post(
       '/auth/supabase/sync',
       {},
       { headers: { Authorization: `Bearer ${accessToken}` } },
     );
-    return data.data;
+    return data;
   },
 };

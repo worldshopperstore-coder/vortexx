@@ -1,6 +1,6 @@
 import {
   Controller, Get, Patch, Delete, Param, Query,
-  UseGuards, ParseUUIDPipe, ParseIntPipe, DefaultValuePipe,
+  UseGuards, ParseIntPipe, DefaultValuePipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiCookieAuth, ApiQuery } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -36,7 +36,7 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Bildirimi okundu işaretle' })
   async markRead(
     @CurrentUser() user: any,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id') id: string,
   ) {
     const result = await this.notificationsService.markRead(id, user.id);
     return { data: result };
@@ -53,7 +53,7 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Bildirimi sil' })
   async remove(
     @CurrentUser() user: any,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id') id: string,
   ) {
     await this.notificationsService.deleteNotification(id, user.id);
     return { data: { deleted: true } };

@@ -34,7 +34,9 @@ export function useMessages(channelId: string) {
     if (!query.data) return;
     const allPages = query.data.pages;
     const allMessages = allPages
-      .flatMap((p) => p.messages)
+      .filter(Boolean)
+      .flatMap((p) => p.messages ?? [])
+      .filter(Boolean)
       .reverse()
       // deduplicate
       .filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i);

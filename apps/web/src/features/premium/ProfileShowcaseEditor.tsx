@@ -29,7 +29,7 @@ export function ProfileShowcaseEditor() {
 
   useEffect(() => {
     api.get('/users/@me/showcase')
-      .then(({ data }) => setShowcase(data.data ?? data))
+      .then(({ data }) => setShowcase(data))
       .finally(() => setLoading(false));
   }, []);
 

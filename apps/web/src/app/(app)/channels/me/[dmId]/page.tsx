@@ -1,15 +1,11 @@
 'use client';
 
-import { use } from 'react';
+import { useParams } from 'next/navigation';
 import { DMList } from '@/components/layout/DMList';
 import { ChatPanel } from '@/components/chat/ChatPanel';
 
-interface Props {
-  params: Promise<{ dmId: string }>;
-}
-
-export default function DMRoomPage({ params }: Props) {
-  const { dmId } = use(params);
+export default function DMRoomPage() {
+  const { dmId } = useParams<{ dmId: string }>();
 
   return (
     <>

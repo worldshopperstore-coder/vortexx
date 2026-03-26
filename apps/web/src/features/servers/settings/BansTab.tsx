@@ -28,7 +28,7 @@ export function BansTab({ serverId }: BansTabProps) {
     queryKey: ['bans', serverId],
     queryFn: async () => {
       const { data } = await api.get(`/servers/${serverId}/bans`);
-      return data.data as BannedEntry[];
+      return data as BannedEntry[];
     },
   });
 

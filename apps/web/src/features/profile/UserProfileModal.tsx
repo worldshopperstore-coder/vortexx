@@ -50,8 +50,8 @@ export function UserProfileModal() {
   const { data: user } = useQuery<PublicUser>({
     queryKey: ['user-profile', profileUserId],
     queryFn: async () => {
-      const { data } = await api.get<{ data: PublicUser }>(`/users/${profileUserId}`);
-      return data.data;
+      const { data } = await api.get(`/users/${profileUserId}`);
+      return data;
     },
     enabled: !!profileUserId,
   });

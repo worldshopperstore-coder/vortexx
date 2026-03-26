@@ -30,18 +30,18 @@ export interface BlockedUser {
 
 export const friendService = {
   async getFriends(): Promise<Friend[]> {
-    const { data } = await api.get<{ data: Friend[] }>('/friends');
-    return data.data;
+    const { data } = await api.get('/friends');
+    return data;
   },
 
   async getPendingRequests(): Promise<FriendRequest[]> {
-    const { data } = await api.get<{ data: FriendRequest[] }>('/friends/requests/pending');
-    return data.data;
+    const { data } = await api.get('/friends/requests/pending');
+    return data;
   },
 
   async getSentRequests(): Promise<FriendRequest[]> {
-    const { data } = await api.get<{ data: FriendRequest[] }>('/friends/requests/sent');
-    return data.data;
+    const { data } = await api.get('/friends/requests/sent');
+    return data;
   },
 
   async sendRequest(usernameWithTag: string): Promise<void> {
@@ -62,8 +62,8 @@ export const friendService = {
   },
 
   async getBlocked(): Promise<BlockedUser[]> {
-    const { data } = await api.get<{ data: BlockedUser[] }>('/friends/blocked');
-    return data.data;
+    const { data } = await api.get('/friends/blocked');
+    return data;
   },
 
   async blockUser(userId: string): Promise<void> {

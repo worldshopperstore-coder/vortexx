@@ -56,14 +56,14 @@ export default function NotificationDropdown() {
       <button
         onClick={toggle}
         className={cn(
-          'relative p-2 rounded-lg transition-colors',
+          'relative flex h-8 w-8 items-center justify-center rounded transition-colors',
           isOpen
             ? 'bg-brand-500/20 text-brand-400'
-            : 'text-surface-300 hover:text-surface-100 hover:bg-surface-500/50',
+            : 'text-zinc-400 hover:text-white hover:bg-surface-600',
         )}
         title="Bildirimler"
       >
-        <Bell size={20} />
+        <Bell size={16} />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-danger text-[10px] font-bold text-white px-1">
             {unreadCount > 99 ? '99+' : unreadCount}
@@ -79,7 +79,7 @@ export default function NotificationDropdown() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.15 }}
-            className="fixed left-[80px] bottom-[60px] w-[360px] max-h-[420px] bg-surface-600 border border-surface-400/40 rounded-xl shadow-2xl overflow-hidden z-dropdown flex flex-col"
+            className="fixed left-[76px] bottom-[12px] w-[360px] max-h-[420px] bg-surface-600 border border-surface-400/40 rounded-xl shadow-2xl overflow-hidden z-[9999] flex flex-col"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-surface-500/50">

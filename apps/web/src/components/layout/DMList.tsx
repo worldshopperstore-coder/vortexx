@@ -31,7 +31,7 @@ export function DMList() {
     queryKey: ['dm-rooms'],
     queryFn: async () => {
       const { data } = await api.get('/dm');
-      return data.data as DMRoom[];
+      return data as DMRoom[];
     },
   });
 

@@ -27,7 +27,7 @@ export function ServerSidebar() {
   });
 
   return (
-    <aside className="flex h-full w-[72px] flex-col items-center bg-surface-900 py-3 gap-2 overflow-y-auto scrollbar-thin">
+    <aside className="flex h-full w-[72px] flex-col items-center bg-surface-900 py-3 gap-2 overflow-y-auto overflow-x-visible scrollbar-thin">
       {/* DM / Home */}
       <Tooltip content="Direct Messages" side="right">
         <Link href="/channels/me" className="group relative">

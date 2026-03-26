@@ -67,7 +67,13 @@ function formatDate(dateStr: string) {
 }
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [stats, setStats] = useState<DashboardStats>({
+    users: { total: 0, active24h: 0, disabled: 0, premium: 0 },
+    servers: { total: 0 },
+    subscriptions: { active: 0 },
+    reports: { pending: 0, total: 0 },
+    content: { messages: 0, channels: 0 },
+  });
   const [reports, setReports] = useState<RecentReport[]>([]);
   const [users, setUsers] = useState<RecentUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,8 +126,6 @@ export default function AdminDashboard() {
     );
   }
 
-  if (!stats) return null;
-
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
       <div className="flex items-center justify-between">
@@ -173,21 +177,21 @@ export default function AdminDashboard() {
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={Users} label="Toplam Kullanıcı" value={stats.users.total}
-          sub={`${stats.users.active24h} aktif (24s)`} color="bg-blue-600" />
-        <StatCard icon={Server} label="Toplam Sunucu" value={stats.servers.total}
+        <StatCard icon={Users} label="Toplam Kullanıcı" value={stats?.users?.total ?? 0}
+          sub={`${stats?.users?.active24h ?? 0} aktif (24s)`} color="bg-blue-600" />
+        <StatCard icon={Server} label="Toplam Sunucu" value={stats?.servers?.total ?? 0}
           color="bg-emerald-600" />
-        <StatCard icon={CreditCard} label="Premium Kullanıcı" value={stats.users.premium}
-          sub={`${stats.subscriptions.active} aktif abonelik`} color="bg-amber-600" />
-        <StatCard icon={AlertTriangle} label="Bekleyen Rapor" value={stats.reports.pending}
-          sub={`${stats.reports.total} toplam rapor`} color="bg-red-600" />
-        <StatCard icon={MessageSquare} label="Toplam Mesaj" value={stats.content.messages}
+        <StatCard icon={CreditCard} label="Premium Kullanıcı" value={stats?.users?.premium ?? 0}
+          sub={`${stats?.subscriptions?.active ?? 0} aktif abonelik`} color="bg-amber-600" />
+        <StatCard icon={AlertTriangle} label="Bekleyen Rapor" value={stats?.reports?.pending ?? 0}
+          sub={`${stats?.reports?.total ?? 0} toplam rapor`} color="bg-red-600" />
+        <StatCard icon={MessageSquare} label="Toplam Mesaj" value={stats?.content?.messages ?? 0}
           color="bg-purple-600" />
-        <StatCard icon={Hash} label="Toplam Kanal" value={stats.content.channels}
+        <StatCard icon={Hash} label="Toplam Kanal" value={stats?.content?.channels ?? 0}
           color="bg-cyan-600" />
-        <StatCard icon={TrendingUp} label="Aktif Abonelik" value={stats.subscriptions.active}
+        <StatCard icon={TrendingUp} label="Aktif Abonelik" value={stats?.subscriptions?.active ?? 0}
           color="bg-yellow-600" />
-        <StatCard icon={Users} label="Devre Dışı Hesap" value={stats.users.disabled}
+        <StatCard icon={Users} label="Devre Dışı Hesap" value={stats?.users?.disabled ?? 0}
           color="bg-zinc-600" />
       </div>
 

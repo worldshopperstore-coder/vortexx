@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Patch, Delete, Body, Param, Query,
-  UseGuards, UseInterceptors, UploadedFile, ParseUUIDPipe, HttpCode, HttpStatus,
+  UseGuards, UseInterceptors, UploadedFile, HttpCode, HttpStatus,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiCookieAuth } from '@nestjs/swagger';
@@ -33,14 +33,14 @@ export class ServersController {
 
   @Get(':serverId')
   @ApiOperation({ summary: 'Sunucu detayları' })
-  getServer(@Param('serverId', ParseUUIDPipe) serverId: string, @CurrentUser() user: any) {
+  getServer(@Param('serverId') serverId: string, @CurrentUser() user: any) {
     return this.serversService.getServer(serverId, user.id);
   }
 
   @Patch(':serverId')
   @ApiOperation({ summary: 'Sunucu bilgilerini güncelle' })
   updateServer(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
+    @Param('serverId') serverId: string,
     @CurrentUser() user: any,
     @Body() dto: UpdateServerDto,
   ) {
@@ -51,7 +51,7 @@ export class ServersController {
   @UseInterceptors(FileInterceptor('file', multerAvatarConfig))
   @ApiOperation({ summary: 'Sunucu ikonunu güncelle' })
   updateIcon(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
+    @Param('serverId') serverId: string,
     @CurrentUser() user: any,
     @UploadedFile() file: Express.Multer.File,
   ) {
@@ -61,21 +61,21 @@ export class ServersController {
   @Delete(':serverId')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sunucuyu sil (sadece sahip)' })
-  deleteServer(@Param('serverId', ParseUUIDPipe) serverId: string, @CurrentUser() user: any) {
+  deleteServer(@Param('serverId') serverId: string, @CurrentUser() user: any) {
     return this.serversService.deleteServer(serverId, user.id);
   }
 
   @Delete(':serverId/leave')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sunucudan ayrıl' })
-  leaveServer(@Param('serverId', ParseUUIDPipe) serverId: string, @CurrentUser() user: any) {
+  leaveServer(@Param('serverId') serverId: string, @CurrentUser() user: any) {
     return this.serversService.leaveServer(serverId, user.id);
   }
 
   // ── MEMBERS ─────────────────────────────────────────────
   @Get(':serverId/members')
   getMembers(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
+    @Param('serverId') serverId: string,
     @CurrentUser() user: any,
     @Query('limit') limit?: string,
     @Query('cursor') cursor?: string,
@@ -86,8 +86,8 @@ export class ServersController {
   @Delete(':serverId/members/:targetId')
   @HttpCode(HttpStatus.OK)
   kickMember(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
-    @Param('targetId', ParseUUIDPipe) targetId: string,
+    @Param('serverId') serverId: string,
+    @Param('targetId') targetId: string,
     @CurrentUser() user: any,
     @Body('reason') reason?: string,
   ) {
@@ -96,8 +96,8 @@ export class ServersController {
 
   @Patch(':serverId/members/:targetId/nick')
   updateNick(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
-    @Param('targetId', ParseUUIDPipe) targetId: string,
+    @Param('serverId') serverId: string,
+    @Param('targetId') targetId: string,
     @CurrentUser() user: any,
     @Body('nick') nick: string | null,
   ) {
@@ -106,14 +106,14 @@ export class ServersController {
 
   // ── BANS ────────────────────────────────────────────────
   @Get(':serverId/bans')
-  getBans(@Param('serverId', ParseUUIDPipe) serverId: string, @CurrentUser() user: any) {
+  getBans(@Param('serverId') serverId: string, @CurrentUser() user: any) {
     return this.serversService.getBans(serverId, user.id);
   }
 
   @Post(':serverId/bans/:targetId')
   banMember(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
-    @Param('targetId', ParseUUIDPipe) targetId: string,
+    @Param('serverId') serverId: string,
+    @Param('targetId') targetId: string,
     @CurrentUser() user: any,
     @Body('reason') reason?: string,
   ) {
@@ -123,8 +123,8 @@ export class ServersController {
   @Delete(':serverId/bans/:targetId')
   @HttpCode(HttpStatus.OK)
   unbanMember(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
-    @Param('targetId', ParseUUIDPipe) targetId: string,
+    @Param('serverId') serverId: string,
+    @Param('targetId') targetId: string,
     @CurrentUser() user: any,
   ) {
     return this.serversService.unbanMember(serverId, targetId, user.id);
@@ -133,7 +133,7 @@ export class ServersController {
   // ── ROLES ────────────────────────────────────────────────
   @Post(':serverId/roles')
   createRole(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
+    @Param('serverId') serverId: string,
     @CurrentUser() user: any,
     @Body() dto: CreateRoleDto,
   ) {
@@ -142,8 +142,8 @@ export class ServersController {
 
   @Patch(':serverId/roles/:roleId')
   updateRole(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
-    @Param('roleId', ParseUUIDPipe) roleId: string,
+    @Param('serverId') serverId: string,
+    @Param('roleId') roleId: string,
     @CurrentUser() user: any,
     @Body() dto: UpdateRoleDto,
   ) {
@@ -153,8 +153,8 @@ export class ServersController {
   @Delete(':serverId/roles/:roleId')
   @HttpCode(HttpStatus.OK)
   deleteRole(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
-    @Param('roleId', ParseUUIDPipe) roleId: string,
+    @Param('serverId') serverId: string,
+    @Param('roleId') roleId: string,
     @CurrentUser() user: any,
   ) {
     return this.serversService.deleteRole(serverId, roleId, user.id);
@@ -162,9 +162,9 @@ export class ServersController {
 
   @Post(':serverId/members/:targetId/roles/:roleId')
   assignRole(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
-    @Param('targetId', ParseUUIDPipe) targetId: string,
-    @Param('roleId', ParseUUIDPipe) roleId: string,
+    @Param('serverId') serverId: string,
+    @Param('targetId') targetId: string,
+    @Param('roleId') roleId: string,
     @CurrentUser() user: any,
   ) {
     return this.serversService.assignRole(serverId, targetId, roleId, user.id);
@@ -173,9 +173,9 @@ export class ServersController {
   @Delete(':serverId/members/:targetId/roles/:roleId')
   @HttpCode(HttpStatus.OK)
   removeRole(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
-    @Param('targetId', ParseUUIDPipe) targetId: string,
-    @Param('roleId', ParseUUIDPipe) roleId: string,
+    @Param('serverId') serverId: string,
+    @Param('targetId') targetId: string,
+    @Param('roleId') roleId: string,
     @CurrentUser() user: any,
   ) {
     return this.serversService.removeRole(serverId, targetId, roleId, user.id);
@@ -184,8 +184,8 @@ export class ServersController {
   // ── INVITES ─────────────────────────────────────────────
   @Post(':serverId/channels/:channelId/invites')
   createInvite(
-    @Param('serverId', ParseUUIDPipe) serverId: string,
-    @Param('channelId', ParseUUIDPipe) channelId: string,
+    @Param('serverId') serverId: string,
+    @Param('channelId') channelId: string,
     @CurrentUser() user: any,
     @Body() dto: CreateInviteDto,
   ) {

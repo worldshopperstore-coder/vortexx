@@ -55,7 +55,7 @@ export function MemberList() {
     queryKey: ['members', serverId],
     queryFn: async () => {
       const { data } = await api.get(`/servers/${serverId}/members`);
-      return data.data as ServerMember[];
+      return data as ServerMember[];
     },
     enabled: !!serverId,
     refetchInterval: 30_000,

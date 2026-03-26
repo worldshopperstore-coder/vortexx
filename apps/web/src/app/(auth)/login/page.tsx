@@ -6,11 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Loader2, Lock, Zap } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '@/stores/auth.store';
 import { authService } from '@/services/auth.service';
-import { supabaseAuthService } from '@/services/supabase-auth.service';
 
 const schema = z.object({
   email: z.string().email('Geçerli bir e-posta girin'),
@@ -23,18 +22,12 @@ type FormData = z.infer<typeof schema>;
 export default function LoginPage() {
   const router = useRouter();
   const setUser = useAuthStore((s) => s.setUser);
-  const demoLogin = useAuthStore((s) => s.demoLogin);
+  const setToken = useAuthStore((s) => s.setToken);
   const [showPw, setShowPw] = useState(false);
   const [requires2FA, setRequires2FA] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
-
-  const handleDemoLogin = () => {
-    demoLogin();
-    toast.success('Demo moduna hoş geldiniz!');
-    router.push('/channels/me');
-  };
 
   const {
     register,
@@ -44,23 +37,12 @@ export default function LoginPage() {
 
   const onSubmit = async (data: FormData) => {
     try {
-      // Try Supabase auth first
-      const sbResult = await supabaseAuthService.signIn(data.email, data.password);
-      if (sbResult.session) {
-        // Sync local user via backend
-        const syncRes = await authService.supabaseSync(sbResult.session.access_token);
-        setUser(syncRes.user);
-        toast.success('Hoş geldiniz!');
-        router.push('/channels/me');
-        return;
-      }
-
-      // Fallback to legacy auth
       const res = await authService.login(data);
       if (res.requiresTwoFactor) {
         setRequires2FA(true);
         return;
       }
+      if (res.accessToken) setToken(res.accessToken);
       setUser(res.user);
       toast.success('Hoş geldiniz!');
       router.push('/channels/me');
@@ -146,21 +128,6 @@ export default function LoginPage() {
 
       {!requires2FA && (
         <>
-          <div className="relative my-4 flex items-center">
-            <div className="flex-1 border-t border-surface-500" />
-            <span className="mx-3 text-xs text-surface-300">veya</span>
-            <div className="flex-1 border-t border-surface-500" />
-          </div>
-
-          <button
-            type="button"
-            onClick={handleDemoLogin}
-            className="w-full flex items-center justify-center gap-2 rounded-lg border border-brand-500/50 bg-brand-500/10 px-4 py-2.5 text-sm font-medium text-brand-300 hover:bg-brand-500/20 hover:text-brand-200 transition-colors"
-          >
-            <Zap size={15} />
-            Demo ile Giriş Yap
-          </button>
-
           <p className="text-center text-surface-200 text-sm mt-4">
             Hesabın yok mu?{' '}
             <Link href="/register" className="text-brand-400 hover:underline font-medium">

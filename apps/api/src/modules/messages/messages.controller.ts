@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Patch, Delete, Body, Param, Query,
-  UseGuards, UseInterceptors, UploadedFiles, ParseUUIDPipe,
+  UseGuards, UseInterceptors, UploadedFiles,
   HttpCode, HttpStatus,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
@@ -20,7 +20,7 @@ export class MessagesController {
 
   @Get()
   getMessages(
-    @Param('channelId', ParseUUIDPipe) channelId: string,
+    @Param('channelId') channelId: string,
     @CurrentUser() user: any,
     @Query('limit') limit?: string,
     @Query('before') before?: string,
@@ -32,7 +32,7 @@ export class MessagesController {
   @Post()
   @UseInterceptors(FilesInterceptor('files', 10, multerAttachmentConfig))
   sendMessage(
-    @Param('channelId', ParseUUIDPipe) channelId: string,
+    @Param('channelId') channelId: string,
     @CurrentUser() user: any,
     @Body() dto: CreateMessageDto,
     @UploadedFiles() files?: Express.Multer.File[],
@@ -42,8 +42,8 @@ export class MessagesController {
 
   @Patch(':messageId')
   editMessage(
-    @Param('channelId', ParseUUIDPipe) channelId: string,
-    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Param('channelId') channelId: string,
+    @Param('messageId') messageId: string,
     @CurrentUser() user: any,
     @Body() dto: UpdateMessageDto,
   ) {
@@ -53,7 +53,7 @@ export class MessagesController {
   @Delete(':messageId')
   @HttpCode(HttpStatus.OK)
   deleteMessage(
-    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Param('messageId') messageId: string,
     @CurrentUser() user: any,
   ) {
     return this.messagesService.deleteMessage(messageId, user.id);
@@ -63,7 +63,7 @@ export class MessagesController {
   @Post(':messageId/reactions/:emoji')
   @HttpCode(HttpStatus.OK)
   addReaction(
-    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Param('messageId') messageId: string,
     @Param('emoji') emoji: string,
     @CurrentUser() user: any,
   ) {
@@ -73,7 +73,7 @@ export class MessagesController {
   @Delete(':messageId/reactions/:emoji')
   @HttpCode(HttpStatus.OK)
   removeReaction(
-    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Param('messageId') messageId: string,
     @Param('emoji') emoji: string,
     @CurrentUser() user: any,
   ) {
@@ -82,26 +82,26 @@ export class MessagesController {
 
   // ── PINS ─────────────────────────────────────────────────
   @Get('pins')
-  getPinnedMessages(@Param('channelId', ParseUUIDPipe) channelId: string, @CurrentUser() user: any) {
+  getPinnedMessages(@Param('channelId') channelId: string, @CurrentUser() user: any) {
     return this.messagesService.getPinnedMessages(channelId, user.id);
   }
 
   @Post(':messageId/pin')
   @HttpCode(HttpStatus.OK)
-  pinMessage(@Param('messageId', ParseUUIDPipe) messageId: string, @CurrentUser() user: any) {
+  pinMessage(@Param('messageId') messageId: string, @CurrentUser() user: any) {
     return this.messagesService.pinMessage(messageId, user.id);
   }
 
   @Delete(':messageId/pin')
   @HttpCode(HttpStatus.OK)
-  unpinMessage(@Param('messageId', ParseUUIDPipe) messageId: string, @CurrentUser() user: any) {
+  unpinMessage(@Param('messageId') messageId: string, @CurrentUser() user: any) {
     return this.messagesService.unpinMessage(messageId, user.id);
   }
 
   // ── SEARCH ───────────────────────────────────────────────
   @Get('search')
   searchMessages(
-    @Param('channelId', ParseUUIDPipe) channelId: string,
+    @Param('channelId') channelId: string,
     @CurrentUser() user: any,
     @Query('q') query: string,
     @Query('limit') limit?: string,

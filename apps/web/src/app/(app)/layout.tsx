@@ -11,6 +11,7 @@ import { SettingsDrawer } from '@/features/settings/SettingsDrawer';
 import { UserProfileModal } from '@/features/profile/UserProfileModal';
 import { ServerSettingsModal } from '@/features/servers/settings/ServerSettingsModal';
 import { CosmeticShopModal } from '@/features/shop/CosmeticShopModal';
+import { CreateServerModal } from '@/features/servers/CreateServerModal';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -71,6 +72,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <UserProfileModal />
       <ServerSettingsModal />
       <CosmeticShopModal />
+      <CreateServerModal />
     </QueryClientProvider>
   );
 }

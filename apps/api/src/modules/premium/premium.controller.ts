@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Delete, Body, Param, Headers, RawBodyRequest,
-  Req, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, Query,
+  Req, UseGuards, HttpCode, HttpStatus, Query,
 } from '@nestjs/common';
 import { ApiTags, ApiCookieAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -58,7 +58,7 @@ export class PremiumController {
   @Post('servers/:serverId/boost')
   boostServer(
     @CurrentUser() user: any,
-    @Param('serverId', ParseUUIDPipe) serverId: string,
+    @Param('serverId') serverId: string,
     @Body('count') count?: number,
   ) {
     return this.premiumService.boostServer(user.id, serverId, count ?? 1);
@@ -68,7 +68,7 @@ export class PremiumController {
   @UseGuards(JwtAuthGuard)
   @Delete('servers/:serverId/boost')
   @HttpCode(HttpStatus.OK)
-  unboostServer(@CurrentUser() user: any, @Param('serverId', ParseUUIDPipe) serverId: string) {
+  unboostServer(@CurrentUser() user: any, @Param('serverId') serverId: string) {
     return this.premiumService.unboostServer(user.id, serverId);
   }
 
@@ -82,7 +82,7 @@ export class PremiumController {
   @ApiCookieAuth()
   @UseGuards(JwtAuthGuard)
   @Get('servers/:serverId/boosts')
-  getServerBoosts(@Param('serverId', ParseUUIDPipe) serverId: string) {
+  getServerBoosts(@Param('serverId') serverId: string) {
     return this.premiumService.getServerBoosts(serverId);
   }
 

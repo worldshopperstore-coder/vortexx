@@ -33,7 +33,7 @@ export function MembersTab({ serverId }: MembersTabProps) {
     queryKey: ['members', serverId],
     queryFn: async () => {
       const { data } = await api.get(`/servers/${serverId}/members`);
-      return data.data as ServerMember[];
+      return data as ServerMember[];
     },
   });
 

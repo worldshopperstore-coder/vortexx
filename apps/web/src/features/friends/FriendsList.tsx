@@ -25,8 +25,8 @@ export function FriendsList() {
   });
 
   const openDM = async (userId: string) => {
-    const { data } = await api.post<{ data: { id: string } }>('/dm', { recipientId: userId });
-    router.push(`/channels/me/${data.data.id}`);
+    const { data } = await api.post('/dm', { recipientId: userId });
+    router.push(`/channels/me/${data.id}`);
   };
 
   if (isLoading) {

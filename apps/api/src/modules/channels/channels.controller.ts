@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Put, Patch, Delete, Body, Param, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe,
+  Controller, Get, Post, Put, Patch, Delete, Body, Param, UseGuards, HttpCode, HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiCookieAuth } from '@nestjs/swagger';
 import { ChannelsService } from './channels.service';
@@ -14,13 +14,13 @@ export class ChannelsController {
   constructor(private readonly channelsService: ChannelsService) {}
 
   @Get(':channelId')
-  getChannel(@Param('channelId', ParseUUIDPipe) channelId: string, @CurrentUser() user: any) {
+  getChannel(@Param('channelId') channelId: string, @CurrentUser() user: any) {
     return this.channelsService.getChannel(channelId, user.id);
   }
 
   @Patch(':channelId')
   updateChannel(
-    @Param('channelId', ParseUUIDPipe) channelId: string,
+    @Param('channelId') channelId: string,
     @CurrentUser() user: any,
     @Body() dto: any,
   ) {
@@ -29,14 +29,14 @@ export class ChannelsController {
 
   @Delete(':channelId')
   @HttpCode(HttpStatus.OK)
-  deleteChannel(@Param('channelId', ParseUUIDPipe) channelId: string, @CurrentUser() user: any) {
+  deleteChannel(@Param('channelId') channelId: string, @CurrentUser() user: any) {
     return this.channelsService.deleteChannel(channelId, user.id);
   }
 
   @Put(':channelId/permissions/:targetId')
   updatePermission(
-    @Param('channelId', ParseUUIDPipe) channelId: string,
-    @Param('targetId', ParseUUIDPipe) targetId: string,
+    @Param('channelId') channelId: string,
+    @Param('targetId') targetId: string,
     @CurrentUser() user: any,
     @Body() body: { targetType: 'role' | 'member'; allow: string; deny: string },
   ) {
@@ -46,8 +46,8 @@ export class ChannelsController {
   @Delete(':channelId/permissions/:targetId')
   @HttpCode(HttpStatus.OK)
   deletePermission(
-    @Param('channelId', ParseUUIDPipe) channelId: string,
-    @Param('targetId', ParseUUIDPipe) targetId: string,
+    @Param('channelId') channelId: string,
+    @Param('targetId') targetId: string,
     @CurrentUser() user: any,
   ) {
     return this.channelsService.deletePermissionOverwrite(channelId, targetId, user.id);

@@ -27,7 +27,7 @@ export function InviteTab({ serverId, activeChannelId }: InviteTabProps) {
       api.post<{ data: InviteResponse }>(`/servers/${serverId}/channels/${activeChannelId}/invites`, {
         maxUses: maxUses || null,
         expiresIn: expiresIn || null,
-      }).then(r => r.data.data),
+      }).then(r => r.data),
     onSuccess: (data) => setInvite(data),
   });
 

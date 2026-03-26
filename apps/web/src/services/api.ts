@@ -1,6 +1,5 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/stores/auth.store';
-import { supabase } from '@/lib/supabase';
 
 const BASE_URL = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/api/v1`;
 
@@ -10,19 +9,8 @@ export const api = axios.create({
   timeout: 15_000,
 });
 
-api.interceptors.request.use(async (config) => {
-  // Prefer Supabase token, fallback to legacy token
-  let token = useAuthStore.getState().accessToken;
-
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.access_token) {
-      token = session.access_token;
-    }
-  } catch {
-    // Supabase not configured — use legacy token
-  }
-
+api.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().accessToken;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -38,7 +26,13 @@ function processQueue(err: unknown, token: string | null = null) {
 }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    // Auto-unwrap backend's { data: payload } wrapper
+    if (res.data && typeof res.data === 'object' && 'data' in res.data && !Array.isArray(res.data)) {
+      res.data = res.data.data;
+    }
+    return res;
+  },
   async (error: AxiosError) => {
     const original = error.config as AxiosRequestConfig & { _retry?: boolean };
 
@@ -59,17 +53,6 @@ api.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      // Try Supabase refresh first
-      const { data: { session } } = await supabase.auth.refreshSession();
-      if (session?.access_token) {
-        const accessToken = session.access_token;
-        useAuthStore.getState().setToken(accessToken);
-        processQueue(null, accessToken);
-        original.headers = { ...original.headers, Authorization: `Bearer ${accessToken}` };
-        return api(original);
-      }
-
-      // Fallback to legacy refresh
       const { data } = await axios.post<{ data: { accessToken: string } }>(
         `${BASE_URL}/auth/refresh`,
         {},

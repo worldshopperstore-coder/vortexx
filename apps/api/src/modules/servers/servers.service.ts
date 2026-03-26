@@ -25,48 +25,41 @@ export class ServersService {
 
   // ── CREATE ──────────────────────────────────────────────
   async createServer(ownerId: string, dto: CreateServerDto) {
-    return this.prisma.$transaction(async (tx) => {
-      const server = await tx.server.create({
-        data: {
-          name: dto.name,
-          description: dto.description,
-          ownerId,
-          // Otomatik @everyone rolü
-          roles: {
-            create: {
-              name: '@everyone',
-              position: 0,
-              permissions: DEFAULT_EVERYONE_PERMISSIONS.toString(),
-              isDefault: true,
-            },
+    const server = await this.prisma.server.create({
+      data: {
+        name: dto.name,
+        description: dto.description,
+        ownerId,
+        roles: {
+          create: {
+            name: '@everyone',
+            position: 0,
+            permissions: DEFAULT_EVERYONE_PERMISSIONS.toString(),
+            isDefault: true,
           },
         },
-        include: { roles: true },
-      });
+      },
+      include: { roles: true },
+    });
 
-      const everyoneRole = server.roles.find((r) => r.isDefault)!;
+    const category = await this.prisma.channelCategory.create({
+      data: { serverId: server.id, name: 'GENEL', position: 0 },
+    });
 
-      // Varsayılan kategoriler ve kanallar
-      const category = await tx.channelCategory.create({
-        data: { serverId: server.id, name: 'GENEL', position: 0 },
-      });
+    await this.prisma.channel.createMany({
+      data: [
+        { serverId: server.id, categoryId: category.id, name: 'genel', type: ChannelType.TEXT, position: 0 },
+        { serverId: server.id, categoryId: category.id, name: 'Genel Ses', type: ChannelType.VOICE, position: 1 },
+      ],
+    });
 
-      await tx.channel.createMany({
-        data: [
-          { serverId: server.id, categoryId: category.id, name: 'genel', type: ChannelType.TEXT, position: 0 },
-          { serverId: server.id, categoryId: category.id, name: 'Genel Ses', type: ChannelType.VOICE, position: 1 },
-        ],
-      });
+    await this.prisma.serverMember.create({
+      data: { serverId: server.id, userId: ownerId },
+    });
 
-      // Sunucu sahibini üye olarak ekle (admin yetkileriyle)
-      await tx.serverMember.create({
-        data: { serverId: server.id, userId: ownerId },
-      });
-
-      return tx.server.findUnique({
-        where: { id: server.id },
-        include: { channels: { orderBy: { position: 'asc' } }, roles: true },
-      });
+    return this.prisma.server.findUnique({
+      where: { id: server.id },
+      include: { channels: { orderBy: { position: 'asc' } }, roles: true },
     });
   }
 

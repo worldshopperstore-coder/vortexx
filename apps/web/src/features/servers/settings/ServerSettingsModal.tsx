@@ -39,7 +39,7 @@ export function ServerSettingsModal() {
     queryKey: ['server', editServerModal],
     queryFn: async () => {
       const { data } = await api.get(`/servers/${editServerModal}`);
-      return data.data as ServerDetails;
+      return data as ServerDetails;
     },
     enabled: !!editServerModal,
   });

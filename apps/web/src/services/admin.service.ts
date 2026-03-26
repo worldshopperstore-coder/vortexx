@@ -1,14 +1,8 @@
 import { api } from './api';
 
-// Backend ResponseInterceptor wraps responses in { data: payload }
-// Axios also wraps in { data: ... }, so actual payload = res.data.data
+// api.ts response interceptor already auto-unwraps { data: payload }
 function unwrap(axiosRes: any) {
-  const body = axiosRes?.data;
-  // If backend wrapped in { data: ... }, unwrap it
-  if (body && typeof body === 'object' && 'data' in body) {
-    return body.data;
-  }
-  return body;
+  return axiosRes?.data;
 }
 
 export const adminService = {

@@ -31,7 +31,7 @@ export function RolesTab({ serverId }: RolesTabProps) {
     queryKey: ['roles', serverId],
     queryFn: async () => {
       const { data } = await api.get(`/servers/${serverId}/roles`);
-      return data.data as Role[];
+      return data as Role[];
     },
   });
 

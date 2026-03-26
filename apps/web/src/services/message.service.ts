@@ -9,11 +9,11 @@ export interface GetMessagesParams {
 
 export const messageService = {
   async getMessages(channelId: string, params: GetMessagesParams = {}) {
-    const { data } = await api.get<{ data: { messages: IMessage[]; hasMore: boolean } }>(
+    const { data } = await api.get(
       `/channels/${channelId}/messages`,
       { params },
     );
-    return data.data;
+    return { messages: data?.messages ?? [], hasMore: data?.hasMore ?? false };
   },
 
   async sendMessage(
@@ -25,20 +25,20 @@ export const messageService = {
     if (payload.content) form.append('content', payload.content);
     if (payload.replyToId) form.append('replyToId', payload.replyToId);
     files?.forEach((f) => form.append('attachments', f));
-    const { data } = await api.post<{ data: IMessage }>(
+    const { data } = await api.post(
       `/channels/${channelId}/messages`,
       form,
       { headers: { 'Content-Type': 'multipart/form-data' } },
     );
-    return data.data;
+    return data;
   },
 
   async editMessage(channelId: string, messageId: string, content: string) {
-    const { data } = await api.patch<{ data: IMessage }>(
+    const { data } = await api.patch(
       `/channels/${channelId}/messages/${messageId}`,
       { content },
     );
-    return data.data;
+    return data;
   },
 
   async deleteMessage(channelId: string, messageId: string) {
@@ -54,8 +54,8 @@ export const messageService = {
   },
 
   async getPinnedMessages(channelId: string) {
-    const { data } = await api.get<{ data: IMessage[] }>(`/channels/${channelId}/pins`);
-    return data.data;
+    const { data } = await api.get(`/channels/${channelId}/pins`);
+    return data;
   },
 
   async pinMessage(channelId: string, messageId: string) {
@@ -67,9 +67,9 @@ export const messageService = {
   },
 
   async searchMessages(channelId: string, query: string) {
-    const { data } = await api.get<{ data: IMessage[] }>(`/channels/${channelId}/messages/search`, {
+    const { data } = await api.get(`/channels/${channelId}/messages/search`, {
       params: { q: query },
     });
-    return data.data;
+    return data;
   },
 };

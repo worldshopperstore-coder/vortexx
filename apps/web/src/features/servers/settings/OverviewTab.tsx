@@ -28,7 +28,7 @@ export function OverviewTab({ serverId }: OverviewTabProps) {
     queryKey: ['server', serverId],
     queryFn: async () => {
       const { data } = await api.get(`/servers/${serverId}`);
-      return data.data as ServerOverview;
+      return data as ServerOverview;
     },
     enabled: !!serverId,
   });

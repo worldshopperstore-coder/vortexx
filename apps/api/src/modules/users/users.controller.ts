@@ -1,7 +1,7 @@
 import {
   Controller, Get, Patch, Delete, Post, Body, Param,
   Query, UseGuards, UseInterceptors, UploadedFile,
-  ParseUUIDPipe, HttpCode, HttpStatus,
+  HttpCode, HttpStatus,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiConsumes, ApiCookieAuth } from '@nestjs/swagger';
@@ -100,13 +100,13 @@ export class UsersController {
 
   @Get(':id')
   @ApiOperation({ summary: "Kullanıcı profilini ID'ye göre getir" })
-  getUserById(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
+  getUserById(@Param('id') id: string, @CurrentUser() user: any) {
     return this.usersService.getUserById(id, user.id);
   }
 
   @Get(':id/profile')
   @ApiOperation({ summary: 'Public profil + kozmetik bilgisi' })
-  getPublicProfile(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
+  getPublicProfile(@Param('id') id: string, @CurrentUser() user: any) {
     return this.usersService.getPublicProfile(id, user.id);
   }
 }

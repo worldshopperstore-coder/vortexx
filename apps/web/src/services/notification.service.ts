@@ -13,15 +13,15 @@ export interface INotification {
 
 export const notificationService = {
   async list(limit = 50) {
-    const { data } = await api.get<{ data: INotification[] }>('/notifications', {
+    const { data } = await api.get('/notifications', {
       params: { limit },
     });
-    return data.data;
+    return data;
   },
 
   async unreadCount() {
-    const { data } = await api.get<{ data: { count: number } }>('/notifications/unread-count');
-    return data.data.count;
+    const { data } = await api.get('/notifications/unread-count');
+    return data.count;
   },
 
   async markRead(id: string) {

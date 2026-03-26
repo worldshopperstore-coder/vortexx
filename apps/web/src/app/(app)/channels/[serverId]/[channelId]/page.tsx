@@ -1,17 +1,13 @@
 'use client';
 
-import { use } from 'react';
+import { useParams } from 'next/navigation';
 import { ChannelList } from '@/components/layout/ChannelList';
 import { MemberList } from '@/components/layout/MemberList';
 import { ChatPanel } from '@/components/chat/ChatPanel';
 import { useUIStore } from '@/stores/ui.store';
 
-interface Props {
-  params: Promise<{ serverId: string; channelId: string }>;
-}
-
-export default function ChannelPage({ params }: Props) {
-  const { serverId, channelId } = use(params);
+export default function ChannelPage() {
+  const { serverId, channelId } = useParams<{ serverId: string; channelId: string }>();
   const showMemberList = useUIStore((s) => s.showMemberList);
 
   return (

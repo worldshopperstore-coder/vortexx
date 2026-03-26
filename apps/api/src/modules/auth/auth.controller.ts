@@ -1,6 +1,6 @@
 import {
   Controller, Post, Get, Delete, Body, Param, Req, Res,
-  UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, UnauthorizedException,
+  UseGuards, HttpCode, HttpStatus, UnauthorizedException,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiTags, ApiOperation, ApiCookieAuth } from '@nestjs/swagger';
@@ -132,7 +132,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Delete('sessions/:id')
   @ApiOperation({ summary: 'Belirli bir oturumu iptal et' })
-  async revokeSession(@CurrentUser() user: any, @Param('id', ParseUUIDPipe) sessionId: string) {
+  async revokeSession(@CurrentUser() user: any, @Param('id') sessionId: string) {
     return this.authService.revokeSession(user.id, sessionId, user.sessionId);
   }
 

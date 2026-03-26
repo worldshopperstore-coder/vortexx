@@ -14,30 +14,41 @@ export interface UpdateServerPayload {
 
 export const serverService = {
   async getMyServers() {
-    const { data } = await api.get<{ data: unknown[] }>('/servers/@me');
-    return data.data;
+    const { data } = await api.get('/servers/@me');
+    return data;
   },
 
   async getServer(serverId: string) {
-    const { data } = await api.get<{ data: unknown }>(`/servers/${serverId}`);
-    return data.data;
+    const { data } = await api.get(`/servers/${serverId}`);
+    return data;
   },
 
-  async createServer(payload: CreateServerPayload, iconFile?: File) {
-    const form = new FormData();
-    form.append('name', payload.name);
-    if (payload.isPublic !== undefined) form.append('isPublic', String(payload.isPublic));
-    if (payload.description) form.append('description', payload.description);
-    if (iconFile) form.append('icon', iconFile);
-    const { data } = await api.post<{ data: unknown }>('/servers', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return data.data;
+async createServer(payload: CreateServerPayload, iconFile?: File) {
+    // Step 1: Create server with JSON body (only name + description accepted by backend)
+    const body: Record<string, unknown> = { name: payload.name };
+    if (payload.description) body.description = payload.description;
+    const { data } = await api.post('/servers', body);
+    const server = data;
+
+    // Step 2: Upload icon separately if provided
+    if (iconFile && server?.id) {
+      try {
+        const form = new FormData();
+        form.append('icon', iconFile);
+        await api.post(`/servers/${server.id}/icon`, form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+      } catch {
+        // Server created but icon upload failed — not critical
+      }
+    }
+
+    return server;
   },
 
   async updateServer(serverId: string, payload: UpdateServerPayload) {
-    const { data } = await api.patch<{ data: unknown }>(`/servers/${serverId}`, payload);
-    return data.data;
+    const { data } = await api.patch(`/servers/${serverId}`, payload);
+    return data;
   },
 
   async deleteServer(serverId: string) {
@@ -45,8 +56,8 @@ export const serverService = {
   },
 
   async getMembers(serverId: string) {
-    const { data } = await api.get<{ data: unknown[] }>(`/servers/${serverId}/members`);
-    return data.data;
+    const { data } = await api.get(`/servers/${serverId}/members`);
+    return data;
   },
 
   async kickMember(serverId: string, userId: string) {
@@ -62,13 +73,13 @@ export const serverService = {
   },
 
   async createInvite(serverId: string, payload: { maxUses?: number; maxAge?: number; temporary?: boolean }) {
-    const { data } = await api.post<{ data: { code: string } }>(`/servers/${serverId}/invites`, payload);
-    return data.data;
+    const { data } = await api.post(`/servers/${serverId}/invites`, payload);
+    return data;
   },
 
   async joinByInvite(code: string) {
-    const { data } = await api.post<{ data: unknown }>(`/servers/join/${code}`);
-    return data.data;
+    const { data } = await api.post(`/servers/join/${code}`);
+    return data;
   },
 
   async leaveServer(serverId: string) {
@@ -76,13 +87,13 @@ export const serverService = {
   },
 
   async createRole(serverId: string, payload: { name: string; color?: string; permissions?: string }) {
-    const { data } = await api.post<{ data: unknown }>(`/servers/${serverId}/roles`, payload);
-    return data.data;
+    const { data } = await api.post(`/servers/${serverId}/roles`, payload);
+    return data;
   },
 
   async updateRole(serverId: string, roleId: string, payload: { name?: string; color?: string; permissions?: string; position?: number }) {
-    const { data } = await api.patch<{ data: unknown }>(`/servers/${serverId}/roles/${roleId}`, payload);
-    return data.data;
+    const { data } = await api.patch(`/servers/${serverId}/roles/${roleId}`, payload);
+    return data;
   },
 
   async deleteRole(serverId: string, roleId: string) {
@@ -90,7 +101,7 @@ export const serverService = {
   },
 
   async createChannel(serverId: string, payload: { name: string; type?: string; categoryId?: string; topic?: string }) {
-    const { data } = await api.post<{ data: unknown }>(`/servers/${serverId}/channels`, payload);
-    return data.data;
+    const { data } = await api.post(`/servers/${serverId}/channels`, payload);
+    return data;
   },
 };

@@ -56,12 +56,24 @@ export function ChannelList() {
   const router = useRouter();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const openEditServerModal = useUIStore((s) => s.openEditServerModal);
+  const voiceChannelId = useUIStore((s) => s.voiceChannelId);
+  const joinVoice = useUIStore((s) => s.joinVoice);
 
   const { data: server } = useQuery<ServerDetails>({
     queryKey: ['server', serverId],
     queryFn: async () => {
       const { data } = await api.get(`/servers/${serverId}`);
-      return data.data as ServerDetails;
+      return data;
+    },
+    select: (raw: any): ServerDetails => {
+      const channels: Channel[] = raw.channels ?? [];
+      const cats: { id: string; name: string; position: number }[] = raw.categories ?? [];
+      const uncategorized = channels.filter((c: Channel) => !c.categoryId);
+      const categories: Category[] = cats.map((cat) => ({
+        ...cat,
+        channels: channels.filter((c: Channel) => c.categoryId === cat.id),
+      }));
+      return { id: raw.id, name: raw.name, iconUrl: raw.iconUrl ?? raw.iconKey, categories, uncategorized };
     },
     enabled: !!serverId,
   });
@@ -78,9 +90,6 @@ export function ChannelList() {
       </div>
     );
   }
-
-  const voiceChannelId = useUIStore((s) => s.voiceChannelId);
-  const joinVoice = useUIStore((s) => s.joinVoice);
 
   const renderChannel = (ch: Channel) => {
     const isActive = ch.id === channelId;
@@ -161,7 +170,7 @@ export function ChannelList() {
               </span>
             </button>
             {!collapsed[cat.id] && (
-              <div className="mt-0.5 space-y-0.5">{cat.channels.map(renderChannel)}</div>
+              <div className="mt-0.5 space-y-0.5">{cat.channels?.map(renderChannel)}</div>
             )}
           </div>
         ))}

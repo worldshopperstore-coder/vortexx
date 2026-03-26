@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Body, Param, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiCookieAuth } from '@nestjs/swagger';
 import { FriendsService } from './friends.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -29,19 +29,19 @@ export class FriendsController {
 
   @Post('request/:id/accept')
   @HttpCode(HttpStatus.OK)
-  acceptRequest(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
+  acceptRequest(@Param('id') id: string, @CurrentUser() user: any) {
     return this.friendsService.acceptFriendRequest(id, user.id);
   }
 
   @Post('request/:id/decline')
   @HttpCode(HttpStatus.OK)
-  declineRequest(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
+  declineRequest(@Param('id') id: string, @CurrentUser() user: any) {
     return this.friendsService.declineFriendRequest(id, user.id);
   }
 
   @Delete(':friendId')
   @HttpCode(HttpStatus.OK)
-  removeFriend(@CurrentUser() user: any, @Param('friendId', ParseUUIDPipe) friendId: string) {
+  removeFriend(@CurrentUser() user: any, @Param('friendId') friendId: string) {
     return this.friendsService.removeFriend(user.id, friendId);
   }
 
@@ -50,13 +50,13 @@ export class FriendsController {
 
   @Post('block/:userId')
   @HttpCode(HttpStatus.OK)
-  block(@CurrentUser() user: any, @Param('userId', ParseUUIDPipe) userId: string) {
+  block(@CurrentUser() user: any, @Param('userId') userId: string) {
     return this.friendsService.blockUser(user.id, userId);
   }
 
   @Delete('block/:userId')
   @HttpCode(HttpStatus.OK)
-  unblock(@CurrentUser() user: any, @Param('userId', ParseUUIDPipe) userId: string) {
+  unblock(@CurrentUser() user: any, @Param('userId') userId: string) {
     return this.friendsService.unblockUser(user.id, userId);
   }
 }
