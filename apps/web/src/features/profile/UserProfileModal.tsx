@@ -56,10 +56,11 @@ export function UserProfileModal() {
     enabled: !!profileUserId,
   });
 
-  if (!profileUserId) return null;
-
   const activity = useActivityStore((s) => profileUserId ? s.userActivities[profileUserId] : null);
   const partyStatus = useActivityStore((s) => profileUserId ? s.userPartyStatuses[profileUserId] : undefined);
+
+  if (!profileUserId) return null;
+
   const isSelf = currentUser?.id === profileUserId;
   const isPremiumUser = user?.premiumTier === 'VORTEX_PLUS' || user?.premiumTier === 'VORTEX_ULTRA';
   const joinDate = user

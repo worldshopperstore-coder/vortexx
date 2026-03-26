@@ -12,7 +12,6 @@ import { randomBytes } from 'crypto';
 const DEFAULT_EVERYONE_PERMISSIONS = BigInt('1024'); // VIEW_CHANNEL + SEND_MESSAGES + READ_MESSAGE_HISTORY
 const SERVER_MEMBER_SELECT = {
   user: { select: { id: true, username: true, displayName: true, tag: true, avatarKey: true, status: true, premiumTier: true } },
-  nickname: true, joinedAt: true,
   roles: { include: { role: { select: { id: true, name: true, color: true, position: true } } } },
 };
 
@@ -64,17 +63,58 @@ export class ServersService {
   }
 
   // ── GET ─────────────────────────────────────────────────
-  async getServer(serverId: string, userId: string) {
-    await this.assertMember(serverId, userId);
-    return this.prisma.server.findUnique({
-      where: { id: serverId },
-      include: {
-        channels: { orderBy: { position: 'asc' }, include: { category: true } },
-        categories: { orderBy: { position: 'asc' } },
-        roles: { orderBy: { position: 'asc' } },
-        _count: { select: { members: true } },
-      },
+
+  // ── CHANNELS ────────────────────────────────────────────
+  async createChannel(serverId: string, userId: string, dto: CreateChannelDto) {
+    await this.assertPermission(serverId, userId, BigInt('16')); // MANAGE_CHANNELS
+
+    const maxPos = await this.prisma.channel.aggregate({
+      where: { serverId, categoryId: dto.categoryId ?? null },
+      _max: { position: true },
     });
+
+    return this.prisma.channel.create({
+      data: {
+        serverId,
+        name: dto.name,
+        type: dto.type ?? ChannelType.TEXT,
+        categoryId: dto.categoryId ?? null,
+        topic: dto.topic ?? null,
+        isNsfw: dto.nsfw ?? false,
+        slowMode: dto.rateLimitPerUser ?? 0,
+        bitrate: dto.bitrate ?? 64000,
+        userLimit: dto.userLimit ?? 0,
+        position: (maxPos._max.position ?? -1) + 1,
+      },
+      include: { category: true },
+    });
+  }
+
+  async deleteChannel(serverId: string, channelId: string, userId: string) {
+    await this.assertPermission(serverId, userId, BigInt('16'));
+    const channel = await this.prisma.channel.findFirst({ where: { id: channelId, serverId } });
+    if (!channel) throw new NotFoundException('Kanal bulunamadı');
+    await this.prisma.channel.delete({ where: { id: channelId } });
+    return { message: 'Kanal silindi' };
+  }
+
+  async getServer(serverId: string, userId: string) {
+    const [member, server] = await Promise.all([
+      this.prisma.serverMember.findUnique({
+        where: { userId_serverId: { userId, serverId } },
+      }),
+      this.prisma.server.findUnique({
+        where: { id: serverId },
+        include: {
+          channels: { orderBy: { position: 'asc' }, include: { category: true } },
+          categories: { orderBy: { position: 'asc' } },
+          roles: { orderBy: { position: 'asc' } },
+          _count: { select: { members: true } },
+        },
+      }),
+    ]);
+    if (!member) throw new ForbiddenException('Bu sunucunun üyesi değilsiniz');
+    return server;
   }
 
   async getUserServers(userId: string) {
@@ -119,14 +159,19 @@ export class ServersService {
 
   // ── MEMBERS ──────────────────────────────────────────────
   async getMembers(serverId: string, userId: string, limit = 50, cursor?: string) {
-    await this.assertMember(serverId, userId);
-    const members = await this.prisma.serverMember.findMany({
-      where: { serverId },
-      include: SERVER_MEMBER_SELECT,
-      take: limit,
-      ...(cursor && { cursor: { id: cursor }, skip: 1 }),
-      orderBy: { joinedAt: 'asc' },
-    });
+    const [member, members] = await Promise.all([
+      this.prisma.serverMember.findUnique({
+        where: { userId_serverId: { userId, serverId } },
+      }),
+      this.prisma.serverMember.findMany({
+        where: { serverId },
+        include: SERVER_MEMBER_SELECT,
+        take: limit,
+        ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+        orderBy: { joinedAt: 'asc' },
+      }),
+    ]);
+    if (!member) throw new ForbiddenException('Bu sunucunun üyesi değilsiniz');
     return members;
   }
 
@@ -149,15 +194,13 @@ export class ServersService {
     if (targetId === executorId) throw new BadRequestException('Kendinizi yasaklayamazsınız');
     await this.assertOwnerIsNotTarget(serverId, targetId);
 
-    await this.prisma.$transaction([
-      this.prisma.serverMember.deleteMany({ where: { serverId, userId: targetId } }),
-      this.prisma.userBan.upsert({
-        where: { serverId_userId: { serverId, userId: targetId } },
-        create: { serverId, userId: targetId, reason },
-        update: { reason },
-      }),
-      this.prisma.auditLog.create({ data: { serverId, actorId: executorId, targetId, action: 'MEMBER_BAN', reason } }),
-    ]);
+    await this.prisma.serverMember.deleteMany({ where: { serverId, userId: targetId } });
+    await this.prisma.userBan.upsert({
+      where: { serverId_userId: { serverId, userId: targetId } },
+      create: { serverId, userId: targetId, reason },
+      update: { reason },
+    });
+    await this.prisma.auditLog.create({ data: { serverId, actorId: executorId, targetId, action: 'MEMBER_BAN', reason } });
 
     return { message: 'Üye yasaklandı' };
   }
@@ -298,10 +341,8 @@ export class ServersService {
     });
     if (existing) return { alreadyMember: true, server: invite.server };
 
-    await this.prisma.$transaction([
-      this.prisma.serverMember.create({ data: { serverId: invite.serverId, userId } }),
-      this.prisma.serverInvite.update({ where: { id: invite.id }, data: { usedCount: { increment: 1 } } }),
-    ]);
+    await this.prisma.serverMember.create({ data: { serverId: invite.serverId, userId } });
+    await this.prisma.serverInvite.update({ where: { id: invite.id }, data: { usedCount: { increment: 1 } } });
 
     return { joined: true, server: invite.server };
   }
@@ -337,26 +378,24 @@ export class ServersService {
   }
 
   async computePermissions(serverId: string, userId: string): Promise<bigint> {
-    const server = await this.prisma.server.findUnique({ where: { id: serverId } });
+    // Single query: fetch server + member + roles in parallel
+    const [server, member, everyoneRole] = await Promise.all([
+      this.prisma.server.findUnique({ where: { id: serverId }, select: { ownerId: true } }),
+      this.prisma.serverMember.findUnique({
+        where: { userId_serverId: { userId, serverId } },
+        include: { roles: { include: { role: true } } },
+      }),
+      this.prisma.role.findFirst({ where: { serverId, isDefault: true }, select: { permissions: true } }),
+    ]);
     if (!server) return BigInt(0);
-    if (server.ownerId === userId) return BigInt('9223372036854775807'); // All permissions
-
-    const member = await this.prisma.serverMember.findUnique({
-      where: { userId_serverId: { userId, serverId } },
-      include: { roles: { include: { role: true } } },
-    });
+    if (server.ownerId === userId) return BigInt('9223372036854775807');
     if (!member) return BigInt(0);
 
-    const everyoneRole = await this.prisma.role.findFirst({ where: { serverId, isDefault: true } });
     let perms = BigInt(everyoneRole?.permissions ?? '0');
-
     for (const mr of member.roles) {
       perms |= BigInt(mr.role.permissions);
     }
-
-    // ADMINISTRATOR grants all
     if (perms & BigInt('8')) return BigInt('9223372036854775807');
-
     return perms;
   }
 

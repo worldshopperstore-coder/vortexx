@@ -17,9 +17,8 @@ type Tab = 'overview' | 'members' | 'roles' | 'bans' | 'invites';
 interface ServerDetails {
   id: string;
   name: string;
-  channels?: { id: string; name: string; type: string }[];
-  uncategorized?: { id: string; name: string; type: string }[];
-  categories?: { channels: { id: string; name: string; type: string }[] }[];
+  channels?: { id: string; name: string; type: string; categoryId?: string }[];
+  categories?: { id: string; name: string }[];
 }
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
@@ -48,12 +47,9 @@ export function ServerSettingsModal() {
 
   const serverId = editServerModal;
 
-  // Find any text channel for invite creation
-  const allChannels = [
-    ...(server?.uncategorized ?? []),
-    ...(server?.categories?.flatMap((c) => c.channels) ?? []),
-  ];
-  const firstTextChannel = allChannels.find((ch) => ch.type === 'TEXT') ?? allChannels[0];
+  // Find any text channel for invite creation — channels is a flat array from API
+  const allChannels = server?.channels ?? [];
+  const firstTextChannel = allChannels.find((ch) => ch?.type === 'TEXT') ?? allChannels[0];
 
   const renderTab = () => {
     switch (activeTab) {

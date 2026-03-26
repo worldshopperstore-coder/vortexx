@@ -12,6 +12,7 @@ import { UserProfileModal } from '@/features/profile/UserProfileModal';
 import { ServerSettingsModal } from '@/features/servers/settings/ServerSettingsModal';
 import { CosmeticShopModal } from '@/features/shop/CosmeticShopModal';
 import { CreateServerModal } from '@/features/servers/CreateServerModal';
+import { CreateChannelModal } from '@/features/servers/CreateChannelModal';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -73,6 +74,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <ServerSettingsModal />
       <CosmeticShopModal />
       <CreateServerModal />
+      <CreateChannelModal />
     </QueryClientProvider>
   );
 }

@@ -6,7 +6,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiCookieAuth } from '@nestjs/swagger';
 import { ServersService } from './servers.service';
 import {
-  CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateInviteDto,
+  CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateInviteDto, CreateChannelDto,
 } from './dto/server.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -70,6 +70,28 @@ export class ServersController {
   @ApiOperation({ summary: 'Sunucudan ayrıl' })
   leaveServer(@Param('serverId') serverId: string, @CurrentUser() user: any) {
     return this.serversService.leaveServer(serverId, user.id);
+  }
+
+  // ── CHANNELS ────────────────────────────────────────────
+  @Post(':serverId/channels')
+  @ApiOperation({ summary: 'Yeni kanal oluştur' })
+  createChannel(
+    @Param('serverId') serverId: string,
+    @CurrentUser() user: any,
+    @Body() dto: CreateChannelDto,
+  ) {
+    return this.serversService.createChannel(serverId, user.id, dto);
+  }
+
+  @Delete(':serverId/channels/:channelId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Kanal sil' })
+  deleteChannel(
+    @Param('serverId') serverId: string,
+    @Param('channelId') channelId: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.serversService.deleteChannel(serverId, channelId, user.id);
   }
 
   // ── MEMBERS ─────────────────────────────────────────────

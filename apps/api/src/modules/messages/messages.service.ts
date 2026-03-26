@@ -34,11 +34,7 @@ export class MessagesService {
     dto: CreateMessageDto,
     files?: Express.Multer.File[],
   ) {
-    await this.channelsService.assertCanRead(
-      (await this.getChannelServerId(channelId)) ?? '',
-      authorId,
-      channelId,
-    );
+    await this.channelsService.assertCanRead('', authorId, channelId);
 
     // Slow mode check
     const channel = await this.prisma.channel.findUnique({ where: { id: channelId } });
@@ -87,12 +83,9 @@ export class MessagesService {
 
   // ── GET MESSAGES ─────────────────────────────────────────
   async getMessages(channelId: string, userId: string, limit = 50, before?: string, after?: string) {
-    await this.channelsService.assertCanRead(
-      (await this.getChannelServerId(channelId)) ?? '',
-      userId,
-      channelId,
-    );
+    await this.channelsService.assertCanRead('', userId, channelId);
 
+    const take = Math.min(limit, 100);
     const messages = await this.prisma.message.findMany({
       where: {
         channelId,
@@ -101,10 +94,16 @@ export class MessagesService {
       },
       select: MESSAGE_SELECT,
       orderBy: { createdAt: before ? 'desc' : 'asc' },
-      take: Math.min(limit, 100),
+      take: take + 1,
     });
 
-    return before ? messages.reverse() : messages;
+    const hasMore = messages.length > take;
+    if (hasMore) messages.pop();
+
+    return {
+      messages: before ? messages.reverse() : messages,
+      hasMore,
+    };
   }
 
   // ── EDIT ────────────────────────────────────────────────
@@ -200,11 +199,7 @@ export class MessagesService {
   }
 
   async getPinnedMessages(channelId: string, userId: string) {
-    await this.channelsService.assertCanRead(
-      (await this.getChannelServerId(channelId)) ?? '',
-      userId,
-      channelId,
-    );
+    await this.channelsService.assertCanRead('', userId, channelId);
     return this.prisma.message.findMany({
       where: { channelId, isPinned: true },
       select: MESSAGE_SELECT,
@@ -214,11 +209,7 @@ export class MessagesService {
 
   // ── SEARCH ──────────────────────────────────────────────
   async searchMessages(channelId: string, userId: string, query: string, limit = 25) {
-    await this.channelsService.assertCanRead(
-      (await this.getChannelServerId(channelId)) ?? '',
-      userId,
-      channelId,
-    );
+    await this.channelsService.assertCanRead('', userId, channelId);
 
     return this.prisma.message.findMany({
       where: {
@@ -231,9 +222,4 @@ export class MessagesService {
     });
   }
 
-  // ── PRIVATE ─────────────────────────────────────────────
-  private async getChannelServerId(channelId: string): Promise<string | null> {
-    const ch = await this.prisma.channel.findUnique({ where: { id: channelId }, select: { serverId: true } });
-    return ch?.serverId ?? null;
-  }
 }

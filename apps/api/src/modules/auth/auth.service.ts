@@ -54,23 +54,20 @@ export class AuthService {
     const tag = await this.generateUniqueTag(dto.username);
     const emailToken = randomBytes(32).toString('hex');
 
-    const user = await this.prisma.$transaction(async (tx) => {
-      const newUser = await tx.user.create({
-        data: {
-          email: dto.email.toLowerCase(),
-          username: dto.username.toLowerCase(),
-          displayName: dto.displayName,
-          tag,
-          passwordHash,
-          profile: { create: {} },
-          boostInventory: { create: { totalBoosts: 0, usedBoosts: 0 } },
-          emailVerifications: {
-            create: { token: await argon2.hash(emailToken, ARGON2_OPTIONS), expiresAt: new Date(Date.now() + 86400_000) },
-          },
+    const user = await this.prisma.user.create({
+      data: {
+        email: dto.email.toLowerCase(),
+        username: dto.username.toLowerCase(),
+        displayName: dto.displayName,
+        tag,
+        passwordHash,
+        profile: { create: {} },
+        boostInventory: { create: { totalBoosts: 0, usedBoosts: 0 } },
+        emailVerifications: {
+          create: { token: await argon2.hash(emailToken, ARGON2_OPTIONS), expiresAt: new Date(Date.now() + 86400_000) },
         },
-        select: { id: true, email: true, username: true, displayName: true, tag: true, premiumTier: true },
-      });
-      return newUser;
+      },
+      select: { id: true, email: true, username: true, displayName: true, tag: true, premiumTier: true },
     });
 
     // TODO: email gönder (emailToken ile)
@@ -165,10 +162,8 @@ export class AuthService {
 
     for (const v of verifications) {
       if (await argon2.verify(v.token, token)) {
-        await this.prisma.$transaction([
-          this.prisma.emailVerification.update({ where: { id: v.id }, data: { usedAt: new Date() } }),
-          this.prisma.user.update({ where: { id: v.userId }, data: { isVerified: true } }),
-        ]);
+        await this.prisma.emailVerification.update({ where: { id: v.id }, data: { usedAt: new Date() } });
+        await this.prisma.user.update({ where: { id: v.userId }, data: { isVerified: true } });
         return { message: 'E-posta doğrulandı' };
       }
     }
@@ -204,12 +199,10 @@ export class AuthService {
     for (const reset of resets) {
       if (await argon2.verify(reset.token, token)) {
         const passwordHash = await argon2.hash(newPassword, ARGON2_OPTIONS);
-        await this.prisma.$transaction([
-          this.prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
-          this.prisma.user.update({ where: { id: reset.userId }, data: { passwordHash } }),
-          // Revoke all sessions for security
-          this.prisma.session.updateMany({ where: { userId: reset.userId }, data: { isRevoked: true } }),
-        ]);
+        await this.prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } });
+        await this.prisma.user.update({ where: { id: reset.userId }, data: { passwordHash } });
+        // Revoke all sessions for security
+        await this.prisma.session.updateMany({ where: { userId: reset.userId }, data: { isRevoked: true } });
         return { message: 'Şifre başarıyla güncellendi. Lütfen tekrar giriş yapın.' };
       }
     }
@@ -375,7 +368,7 @@ export class AuthService {
       select: { id: true, email: true, username: true, displayName: true, tag: true, avatarKey: true, premiumTier: true, isVerified: true },
     });
 
-    return { user, accessToken };
+    return { user, accessToken, refreshToken };
   }
 
   private signAccessToken(payload: Omit<JwtPayload, 'iat' | 'exp'>) {

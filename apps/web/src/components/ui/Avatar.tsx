@@ -23,8 +23,8 @@ interface AvatarProps {
   onClick?: () => void;
 }
 
-function getInitial(username: string) {
-  return username.slice(0, 2).toUpperCase();
+function getInitial(username?: string) {
+  return (username ?? '?').slice(0, 2).toUpperCase();
 }
 
 export function Avatar({

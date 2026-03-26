@@ -9,7 +9,6 @@ import { z } from 'zod';
 import { Eye, EyeOff, Loader2, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authService } from '@/services/auth.service';
-import { supabaseAuthService } from '@/services/supabase-auth.service';
 
 const schema = z
   .object({
@@ -52,16 +51,6 @@ export default function RegisterPage() {
 
   const onSubmit = async (data: FormData) => {
     try {
-      // Try Supabase signup first
-      const sbResult = await supabaseAuthService.signUp(data.email, data.password, data.username);
-      if (sbResult.user) {
-        // Also create local backend user via legacy endpoint
-        await authService.register({ email: data.email, username: data.username, displayName: data.displayName, password: data.password });
-        setDone(true);
-        return;
-      }
-
-      // Fallback to legacy register only
       await authService.register({ email: data.email, username: data.username, displayName: data.displayName, password: data.password });
       setDone(true);
     } catch (err: any) {

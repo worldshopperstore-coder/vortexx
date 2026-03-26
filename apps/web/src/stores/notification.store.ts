@@ -41,7 +41,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     set({ isLoading: true });
     try {
       const notifications = await notificationService.list();
-      const unreadCount = notifications.filter((n) => !n.read).length;
+      const unreadCount = notifications.filter((n: INotification) => !n.read).length;
       set({ notifications, unreadCount, isLoading: false });
     } catch {
       set({ isLoading: false });

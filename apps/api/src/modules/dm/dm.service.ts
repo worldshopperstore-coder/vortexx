@@ -61,12 +61,18 @@ export class DmService {
   async getDMMessages(roomId: string, userId: string, limit = 50, before?: string) {
     await this.assertMember(roomId, userId);
 
-    return this.prisma.dMMessage.findMany({
+    const take = Math.min(limit, 100);
+    const msgs = await this.prisma.dMMessage.findMany({
       where: { roomId, ...(before && { id: { lt: before } }) },
       select: MESSAGE_SELECT,
       orderBy: { createdAt: 'desc' },
-      take: Math.min(limit, 100),
-    }).then((msgs) => msgs.reverse());
+      take: take + 1,
+    });
+
+    const hasMore = msgs.length > take;
+    if (hasMore) msgs.pop();
+
+    return { messages: msgs.reverse(), hasMore };
   }
 
   async sendDMMessage(roomId: string, authorId: string, content: string, files?: Express.Multer.File[]) {

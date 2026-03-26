@@ -1,730 +1,383 @@
-# VORTEX — Ana Proje Dokümantasyonu
+# VORTEX — Ana Proje Dokumantasyonu
 
-> **Son Güncelleme:** 25 Mart 2026  
-> **Sürüm:** 0.7.0 (Faz 7 tamamlandı)  
-> **Durum:** Faz 7 tamamlandı. Faz 8'e geçilecek.
+> **Son Guncelleme:** 26 Mart 2026
+> **Surum:** 0.8.10 (Faz 1 Admin Panel — 1.1–1.10 tamamlandi)
+> **Durum:** Faz 1 (Admin Panel) aktif — 1.11 Verification Request Sistemi sirada
 
 ---
 
-## 1. Projeye Genel Bakış
+## 1. Projeye Genel Bakis
 
-**Vortex**, oyuncular ve topluluklar için tasarlanmış premium gaming sosyal ses platformudur.
+**VORTEX**, oyuncular, arkadas gruplari, topluluklar, yayincilar ve ozel sunucular icin tasarlanan modern bir sosyal platformdur.
 
-Discord klonu **DEĞİLDİR**. Animasyonlu kimlik sistemi, oyun varlığı (game presence), görsel ses odaları, premium kozmetik altyapısı ve güven odaklı doğrulama (verification) sistemiyle farklılaşır.
+Ana amac:
+- Insanlarin burada vakit gecirmesi, topluluk kurmasi
+- Ses odalarinda bulunmasi, profillerini sergilemesi
+- Premium kozmetik satin almasi
+- Oyun oynarken ve muzik dinlerken aktif kimligini gostermesi
+- Sunucularini buyutmesi ve guclendirmesi
 
-**Temel Farklılaştırıcılar:**
-- Verified users / verified servers / official / creator ayrımı
-- Zengin profil kartı (aktif oyun, müzik, level/xp, sosyal linkler)
-- Premium kozmetik kimlik sistemi (ayrı doğrulama + ayrı premium)
-- Trust-driven discovery (güven odaklı keşif)
-- Public profile & paylaşılabilir profil altyapısı
+**Temel Farklilasmalar (Discord'dan Ayrisan):**
+- Verified users / verified servers / official / creator ayrimi
+- Zengin profil karti (aktif oyun, muzik, level/xp, sosyal linkler)
+- Premium kozmetik kimlik sistemi (ayri dogrulama + ayri premium)
+- Trust-driven discovery (guven odakli kesif)
+- Public profile & paylasilabilir profil altyapisi
 - Level/XP progression sistemi
+- Kullanicinin "hesap" gibi degil "persona/karakter" gibi gorunmesi
 
 ---
 
-## 2. Kritik Ürün Kuralı: Verification ≠ Premium
+## 2. Kritik Urun Kurali: Verification ≠ Premium
 
-| Kavram | Tanım | Nasıl Kazanılır | Para ile Satılır mı? |
+| Kavram | Tanim | Nasil Kazanilir | Para ile Satilir mi? |
 |--------|--------|-----------------|----------------------|
-| **Verification** | Güven ve doğrulama | Admin onayı | ❌ HAYIR |
-| **Premium** | Kozmetik, kişiselleştirme, ekstra özellikler | Stripe ödeme | ✅ EVET |
+| **Verification** | Guven ve dogrulama | Admin onayi | HAYIR |
+| **Premium** | Kozmetik, kisisellestirme, ekstra ozellikler | Stripe odeme | EVET |
 
-Bu iki kavram **ASLA** karışmamalıdır. Verified badge satılamaz. Premium abonelik doğrulama sağlamaz.
+- `verification` = admin onayli guven rozeti (Verified User, Verified Server, Official, Creator, Staff, Partner)
+- `premium` = kozmetik kimlik (animasyonlu isim, avatar cerceve, profil temasi, tag stili, vb.)
 
-- `verification` = admin onaylı güven rozeti (Verified User, Verified Server, Official, Creator, Staff, Partner)
-- `premium` = kozmetik kimlik (animasyonlu isim, avatar çerçeve, profil teması, tag stili, vb.)
+Bu iki kavram **ASLA** karistirilmaz.
 
 ---
 
-## 3. Teknoloji Yığını
+## 3. Teknoloji Yigini
 
 ### Frontend
-| Teknoloji | Sürüm | Kullanım |
+| Teknoloji | Surum | Kullanim |
 |-----------|--------|----------|
 | Next.js | 14.2.29 | App Router, SSR/SSG |
 | React | 18.3.1 | UI framework |
-| TypeScript | 5.6.3 | Tip güvenliği |
+| TypeScript | 5.6.3 | Tip guvenligi |
 | Tailwind CSS | 3.4.14 | Utility-first CSS |
-| Zustand | 4.5.5 | Client state yönetimi (persist) |
-| @tanstack/react-query | 5.59.0 | Server state yönetimi |
+| Zustand | 4.5.5 | Client state yonetimi (persist) |
+| @tanstack/react-query | 5.59.0 | Server state yonetimi |
 | Socket.IO Client | 4.7.5 | Realtime events |
-| @supabase/supabase-js | 2.100.0 | Auth + Realtime + Storage |
 | framer-motion | 11.11.1 | Animasyonlar |
-| Radix UI | çeşitli | Erişilebilir UI primitifleri |
+| Radix UI | cesitli | Erisilebilir UI primitifleri |
 | react-hook-form + zod | 7.53.1 / 3.23.8 | Form validasyonu |
-| date-fns | 4.1.0 | Tarih formatlama |
 
 ### Backend
-| Teknoloji | Sürüm | Kullanım |
+| Teknoloji | Surum | Kullanim |
 |-----------|--------|----------|
-| NestJS | 10.3.8 | Backend framework (modüler) |
-| Prisma | 5.14.0 | ORM + migration |
-| PostgreSQL | Supabase | Veritabanı |
-| Supabase Auth | - | JWT auth, oturum yönetimi |
-| Stripe | 15.8.0 | Ödeme, abonelik, webhook |
+| NestJS | 10.3.8 | Backend framework (moduler) |
+| Prisma | 5.22.0 | ORM + migration |
+| PostgreSQL | Supabase | Veritabani |
+| Stripe | 15.8.0 | Odeme, abonelik, webhook |
 | Socket.IO | 4.7.5 | WebSocket realtime |
-| @aws-sdk/client-s3 | 3.600.0 | S3 uyumlu dosya depolama |
-| argon2 | 0.40.3 | Şifre hashleme |
+| argon2 | 0.40.3 | Sifre hashleme |
 | otplib + qrcode | 12.0.1 / 1.5.4 | 2FA (TOTP) |
-| sharp | 0.33.4 | Görsel işleme |
 
-### Monorepo & Araçlar
-| Araç | Sürüm | Kullanım |
+### Monorepo & Araclar
+| Arac | Surum | Kullanim |
 |------|--------|----------|
-| pnpm | 9.1.0 | Paket yöneticisi |
+| pnpm | 9.1.0 | Paket yoneticisi |
 | Turborepo | 2.0.0 | Monorepo build orchestration |
 | Node.js | >= 20.0.0 | Runtime |
-| Prettier | 3.2.5 | Kod formatlama |
 
 ---
 
-## 4. Mimari Yapı
+## 4. Mimari Yapi
 
 ```
 Monorepo (pnpm + turbo)
-├── apps/web         → Next.js 14 frontend
+├── apps/web         → Next.js 14 frontend (localhost:3000)
 ├── apps/api         → NestJS 10 backend (localhost:3001/api/v1)
 └── packages/
-    ├── types        → Paylaşılan TypeScript tipleri
-    ├── utils        → Paylaşılan yardımcı fonksiyonlar
-    └── icons        → SVG ikon kütüphanesi (70+ ikon)
+    ├── types        → Paylasilan TypeScript tipleri
+    ├── utils        → Paylasilan yardimci fonksiyonlar
+    └── icons        → SVG ikon kutuphanesi (70+ ikon)
 ```
 
-**Backend Mimarisi:** NestJS modüler mimari — her domain kendi module/controller/service üçlüsüne sahip.
-
-**Frontend Mimarisi:** Feature-based organizasyon — `features/`, `stores/`, `services/`, `hooks/`, `components/` ayrımı.
-
-**Auth Akışı:** Supabase Auth öncelikli, legacy JWT fallback. Hibrit yapı.
-
+**Backend Mimarisi:** NestJS moduler mimari — her domain kendi module/controller/service uclusune sahip.
+**Frontend Mimarisi:** Feature-based organizasyon — `features/`, `stores/`, `services/`, `hooks/`, `components/` ayrimi.
+**Auth Akisi:** Backend JWT (access + refresh tokens). Supabase Auth frontend'den kaldirildi (BUGFIX_REPORT).
 **Realtime:** Socket.IO (typing, presence, voice signaling) + Supabase Realtime (mesaj, DM, bildirim) hibrit.
-
-**Ödeme:** Stripe (abonelik + tek seferlik kozmetik satın alma + boost paket). Webhook ile senkron.
+**Odeme:** Stripe (abonelik + tek seferlik kozmetik satin alma + boost paket). Webhook ile senkron.
+**ID Formati:** CUID (UUID degil).
+**Response Formati:** Backend `{ data: payload }` wrapper, frontend auto-unwrap interceptor.
 
 ---
 
-## 5. Klasör Yapısı
+## 5. Klasor Yapisi
 
 ### Frontend (`apps/web/src/`)
-
 ```
-apps/web/src/
-├── app/                          # Next.js App Router
-│   ├── (app)/                    # Authenticated routes
-│   ├── (auth)/                   # Login, register, verify, reset
-│   ├── globals.css               # Global styles + premium utilities
-│   ├── layout.tsx                # Root layout
-│   └── page.tsx                  # Landing
-│
-├── components/
-│   ├── chat/                     # ChatPanel, MessageInput, MessageItem
-│   ├── layout/                   # ChannelList, DMList, MemberList, ServerSidebar
-│   └── ui/                       # Avatar, Badge, ContextMenu, Modal, Tooltip
-│
-├── features/
-│   ├── activity/                 # GameActivityCard, PartyStatusBadge
-│   ├── friends/                  # AddFriend, BlockedList, FriendsList, FriendsPage, PendingRequests
-│   ├── notifications/            # NotificationDropdown, NotificationItem
-│   ├── premium/                  # AvatarFrame, BillingHistoryPanel, BillingSettingsPanel,
-│   │                             # NitroModal, PremiumBadge, PremiumName, PremiumProfileCard,
-│   │                             # PremiumTag, ProfileCustomizationPanel, ProfileShowcaseDisplay,
-│   │                             # ProfileShowcaseEditor, SubscriptionPanel
-│   ├── profile/                  # ProfileCard, UserProfileModal
-│   ├── servers/settings/         # BansTab, InviteTab, MembersTab, OverviewTab, RolesTab, ServerSettingsModal
-│   ├── settings/                 # AccountPasswordSection, AppearanceSection, ProfileSection,
-│   │                             # SessionsSection, SettingsDrawer, TwoFactorSection
-│   ├── shop/                     # CosmeticCard, CosmeticDetailModal, CosmeticShopModal, InventoryPanel
-│   └── voice/                    # SpeakingIndicator, VoiceRoom, VoiceRoomCard
-│
-├── hooks/
-│   ├── use-messages.ts           # Mesaj çekme hook'u
-│   ├── use-permissions.ts        # İzin kontrol hook'u
-│   ├── use-realtime.ts           # Supabase Realtime subscription
-│   ├── use-socket.ts             # Socket.IO event hook
-│   ├── use-voice.ts              # Ses odası durumu
-│   ├── useCosmeticEffects.ts     # Kozmetik render hook
-│   └── usePremiumGate.ts         # Premium özellik kilitleme
-│
-├── lib/
-│   ├── supabase-realtime.ts      # Supabase Realtime yöneticisi
-│   ├── supabase.ts               # Supabase client
-│   └── utils.ts                  # Yardımcı fonksiyonlar
-│
-├── services/
-│   ├── api.ts                    # Axios base client + interceptors
-│   ├── auth.service.ts           # Auth API istemcisi
-│   ├── cosmetic.service.ts       # Kozmetik mağaza API
-│   ├── friend.service.ts         # Arkadaşlık sistemi API
-│   ├── message.service.ts        # Mesaj API
-│   ├── notification.service.ts   # Bildirim API
-│   ├── premium.service.ts        # Premium/billing API
-│   ├── server.service.ts         # Sunucu yönetimi API
-│   ├── socket.service.ts         # Socket.IO servisi
-│   └── supabase-auth.service.ts  # Supabase Auth wrapper
-│
-└── stores/
-    ├── activity.store.ts         # Oyun aktivitesi
-    ├── appearance.store.ts       # Görünüm tercihleri
-    ├── auth.store.ts             # Oturum yönetimi
-    ├── cosmetic.store.ts         # Kozmetik mağaza
-    ├── message.store.ts          # Mesajlar
-    ├── notification.store.ts     # Bildirimler
-    ├── premium.store.ts          # Premium abonelik
-    ├── server.store.ts           # Sunucu
-    └── ui.store.ts               # UI durumu
+app/                    → Next.js App Router
+  (app)/                → Authenticated routes
+  (auth)/               → Login, register, verify, reset
+components/
+  chat/                 → ChatPanel, MessageInput, MessageItem
+  layout/               → ChannelList, DMList, MemberList, ServerSidebar
+  ui/                   → Avatar, Badge, ContextMenu, Modal, Tooltip
+features/
+  activity/             → GameActivityCard, PartyStatusBadge
+  admin/                → AdminDashboard, AdminUserList/Detail, AdminServerList/Detail,
+                          AdminReportList/Queue, AdminAuditLog, AdminContentModeration,
+                          AdminRoles, AdminModeration, AdminModerationHistory, AdminAppeals
+  friends/              → AddFriend, BlockedList, FriendsList, FriendsPage, PendingRequests
+  notifications/        → NotificationDropdown, NotificationItem
+  premium/              → AvatarFrame, BillingHistoryPanel, BillingSettingsPanel,
+                          NitroModal, PremiumBadge, PremiumName, PremiumProfileCard,
+                          PremiumTag, ProfileCustomizationPanel, ProfileShowcaseDisplay,
+                          ProfileShowcaseEditor, SubscriptionPanel
+  profile/              → ProfileCard, UserProfileModal
+  servers/settings/     → BansTab, InviteTab, MembersTab, OverviewTab, RolesTab, ServerSettingsModal
+  settings/             → AccountPasswordSection, AppearanceSection, ProfileSection,
+                          SessionsSection, SettingsDrawer, TwoFactorSection
+  shop/                 → CosmeticCard, CosmeticDetailModal, CosmeticShopModal, InventoryPanel
+  voice/                → SpeakingIndicator, VoiceRoom, VoiceRoomCard
+hooks/                  → use-messages, use-permissions, use-realtime, use-socket, use-voice,
+                          useCosmeticEffects, usePremiumGate, use-admin-permissions
+lib/                    → supabase-realtime, supabase, utils
+services/               → api, auth, cosmetic, friend, message, notification, premium,
+                          server, socket, admin, supabase-auth
+stores/                 → activity, appearance, auth, cosmetic, message, notification,
+                          premium, server, ui
 ```
 
 ### Backend (`apps/api/src/`)
-
 ```
-apps/api/src/
-├── app.module.ts                 # Ana modül (tüm alt modüller kayıtlı)
-├── main.ts                       # Bootstrap (port 3001)
-│
-├── common/
-│   ├── constants/types.ts        # Permission enum, boost levels, premium limits
-│   ├── decorators/               # auth.decorators.ts, current-user.decorator.ts
-│   ├── filters/                  # global-exception.filter.ts
-│   ├── guards/                   # jwt-auth.guard.ts, supabase-auth.guard.ts
-│   └── interceptors/             # response.interceptor.ts
-│
-├── config/
-│   └── env.config.ts             # Merkezi ortam yapılandırması
-│
-└── modules/
-    ├── admin/                    # admin.module.ts (Faz 8 placeholder)
-    ├── auth/                     # controller, service, module, dto/, strategies/
-    ├── channels/                 # controller, service, module
-    ├── cosmetics/                # controller, service, module (Faz 7.16)
-    ├── dm/                       # controller, service, module
-    ├── friends/                  # controller, service, module
-    ├── messages/                 # controller, service, module, dto/
-    ├── notifications/            # controller, service, module
-    ├── premium/                  # controller, service, module, entitlement.service, product-sync.service
-    ├── prisma/                   # module, service (DB client)
-    ├── realtime/                 # gateway, module (Socket.IO)
-    ├── servers/                  # controller, service, module, dto/
-    ├── storage/                  # service, supabase-storage.service, multer.config, module
-    ├── supabase/                 # module, service (global Supabase client)
-    ├── users/                    # controller, service, module, dto/
-    └── voice/                    # gateway, module (sesli arama sinyalizasyonu)
-```
-
-### Paketler (`packages/`)
-
-```
-packages/
-├── icons/src/
-│   ├── index.ts                  # Barrel export
-│   ├── types.ts                  # IconProps interface
-│   ├── VortexLogo.tsx            # Marka logoları
-│   ├── nav.tsx                   # 15 navigasyon ikonu
-│   ├── social.tsx                # 12 sosyal ikon
-│   ├── voice.tsx                 # 11 ses/medya ikonu
-│   ├── status.tsx                # 5 durum ikonu + StatusDot
-│   ├── premium.tsx               # 10 premium/monetizasyon ikonu
-│   └── action.tsx                # 17 aksiyon ikonu
-│
-├── types/src/
-│   └── index.ts                  # Tüm tipler, enumlar, arayüzler, sabitler
-│
-└── utils/src/
-    └── index.ts                  # Yardımcı fonksiyonlar
+app.module.ts           → Ana modul
+main.ts                 → Bootstrap (port 3001)
+common/
+  constants/types.ts    → Permission enum, boost levels, premium limits
+  decorators/           → auth, current-user, permissions
+  filters/              → global-exception.filter
+  guards/               → jwt-auth, supabase-auth, admin, permission
+  interceptors/         → response.interceptor (data wrapper)
+config/env.config.ts    → Merkezi ortam yapilandirmasi
+modules/
+  admin/                → Dashboard, user/server mgmt, audit-log, content-moderation,
+                          report-queue, moderation-action, appeal
+  auth/                 → register, login, 2FA, sessions, jwt strategies
+  channels/             → CRUD, permissions
+  cosmetics/            → catalog, entitlements, purchase
+  dm/                   → DM rooms, messages
+  friends/              → friendship CRUD
+  messages/             → channel messages, attachments, reactions
+  notifications/        → CRUD + realtime
+  premium/              → Stripe subscription, boost, billing, entitlement, product-sync
+  prisma/               → DB client
+  realtime/             → Socket.IO gateway
+  servers/              → server CRUD, members, roles, invites, bans
+  storage/              → S3 + Supabase Storage
+  supabase/             → Supabase client (global)
+  users/                → profile, public profile, showcase
+  voice/                → voice signaling gateway
 ```
 
 ---
 
-## 6. Domain Modelleri (Prisma Şeması)
+## 6. Domain Modelleri (Prisma Semasi)
 
-**Toplam: 46 model, ~350+ alan**
+**Toplam: 46+ model, ~350+ alan**
 
-### Kullanıcı & Kimlik
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| User | 25 | Temel kullanıcı (email, username, tag, avatar, banner, status, premium tier, badges, stripeCustomerId) |
-| Profile | 11 | Profil uzantıları (animatedName, nameEffect, avatarFrame, profileTheme, showcase JSON alanları) |
-| Session | 8 | Oturum yönetimi (refresh token, cihaz bilgisi, süre) |
-| EmailVerification | 5 | E-posta doğrulama token'ları |
-| PasswordReset | 5 | Şifre sıfırlama token'ları |
-| TwoFactorAuth | 5 | 2FA TOTP gizli anahtarı & kurtarma kodları |
-
-### Sosyal
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| Friendship | 4 | Arkadaşlık ilişkileri |
-| FriendRequest | 6 | Bekleyen arkadaşlık istekleri |
-| Block | 4 | Engelleme listesi |
-
-### Sunucu & Kanal
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| Server | 12 | Sunucu meta verisi (ad, ikon, banner, boost, vanity URL, discoverable) |
-| ServerMember | 6 | Sunucu üyeliği |
-| Role | 10 | Sunucu rolleri (izinler BigInt string, renk, pozisyon) |
-| MemberRole | 2 | Üye-rol eşlemesi |
-| ChannelPermissionOverwrite | 5 | Kanal bazlı izin geçersiz kılma |
-| ChannelCategory | 5 | Kanal gruplandırma |
-| Channel | 12 | Metin/ses kanalları (tip, slowmode, bitrate, userLimit, NSFW) |
-| VoiceRoomPresence | 6 | Aktif ses bağlantıları |
-
-### Mesajlaşma
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| Message | 11 | Kanal mesajları |
-| MessageAttachment | 8 | Mesaj dosya ekleri |
-| MessageReaction | 4 | Mesaj emoji tepkileri |
-| PinnedMessage | 4 | Sabitlenmiş mesajlar |
-| Thread | 10 | İleti dizileri |
-
-### DM
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| DMRoom | 4 | Özel mesaj odaları |
-| DMRoomMember | 5 | DM oda üyeliği |
-| DMMessage | 6 | Özel mesajlar |
-| DMMessageAttachment | 7 | DM ek dosyaları |
-
-### Premium & Ödeme
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| Product | 5 | Stripe abonelik ürünleri |
-| Price | 8 | Stripe fiyatlandırma (birim, para birimi, fatura aralığı) |
-| Subscription | 10 | Aktif kullanıcı abonelikleri |
-| Invoice | 7 | Faturalar (tutar, durum, PDF URL) |
-| WebhookEvent | 7 | Stripe webhook event logu (idempotency, retry) |
-
-### Boost & Kozmetik
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| BoostInventory | 5 | Kullanıcı boost bakiyesi |
-| ServerBoost | 5 | Aktif sunucu boost'ları |
-| CosmeticItem | 9 | Kozmetik ürünler (anahtar, tip, nadirlik, gerekli tier, fiyat) |
-| UserEntitlement | 6 | Kullanıcı kozmetik sahipliği (kaynak: subscription/purchase/gift/reward) |
-
-### Sunucu Özelleştirme
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| ServerEmoji | 6 | Özel emojiler |
-| ServerSticker | 5 | Özel çıkartmalar |
-| ServerInvite | 10 | Sunucu davetleri |
-
-### Moderasyon & Yönetim
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| AuditLog | 9 | Denetim izi (aksiyon, hedef, sebep, değişiklikler) |
-| Report | 8 | Raporlar (durum: pending/reviewed/resolved/dismissed) |
-| UserBan | 5 | Sunucu yasakları |
-| ServerMute | 5 | Sunucu susturmaları |
-| Webhook | 6 | Sunucu webhook'ları |
-
-### Bildirim
-| Model | Alan Sayısı | Açıklama |
-|-------|-------------|----------|
-| Notification | 8 | Kullanıcı bildirimleri |
+Kullanici & Kimlik: User (25), Profile (11), Session (8), EmailVerification (5), PasswordReset (5), TwoFactorAuth (5)
+Sosyal: Friendship (4), FriendRequest (6), Block (4)
+Sunucu & Kanal: Server (12), ServerMember (6), Role (10), MemberRole (2), ChannelPermissionOverwrite (5), ChannelCategory (5), Channel (12), VoiceRoomPresence (6)
+Mesajlasma: Message (11), MessageAttachment (8), MessageReaction (4), PinnedMessage (4), Thread (10)
+DM: DMRoom (4), DMRoomMember (5), DMMessage (6), DMMessageAttachment (7)
+Premium & Odeme: Product (5), Price (8), Subscription (10), Invoice (7), WebhookEvent (7)
+Boost & Kozmetik: BoostInventory (5), ServerBoost (5), CosmeticItem (9), UserEntitlement (6)
+Sunucu Ozellestirme: ServerEmoji (6), ServerSticker (5), ServerInvite (10)
+Moderasyon & Yonetim: AuditLog (9), Report (13), UserBan (5), ServerMute (5), Webhook (6), ModerationAction (14), Appeal (11)
+Bildirim: Notification (8)
 
 ---
 
-## 7. Tip Sistemi (`packages/types`)
+## 7. Faz Yapisi (Yeni Plan)
 
-### Enumlar (13)
-| Enum | Değerler |
-|------|----------|
-| UserStatus | ONLINE, IDLE, DND, INVISIBLE, OFFLINE |
-| ChannelType | TEXT, VOICE, ANNOUNCEMENT, THREAD, FORUM, DM, GROUP_DM |
-| MessageType | DEFAULT, REPLY, SYSTEM, BOOST, MEMBER_JOIN, THREAD_CREATED |
-| NotificationType | FRIEND_REQUEST, FRIEND_ACCEPTED, SERVER_INVITE, MENTION, REPLY, REACTION, SYSTEM, PREMIUM |
-| SubscriptionStatus | ACTIVE, CANCELED, PAST_DUE, INCOMPLETE, TRIALING |
-| PremiumTier | NONE, VORTEX_PLUS, VORTEX_ULTRA |
-| FriendRequestStatus | PENDING, ACCEPTED, DECLINED |
-| AuditLogAction | 14 aksiyon (SERVER_UPDATE, CHANNEL_CREATE/UPDATE/DELETE, MEMBER_KICK/BAN/UNBAN/TIMEOUT, ROLE_*, MESSAGE_DELETE, vb.) |
-| GameActivityType | PLAYING, STREAMING, LISTENING, WATCHING, COMPETING, CUSTOM |
-| PartyStatus | NONE, LOOKING_FOR_DUO, LOOKING_FOR_PARTY, IN_PARTY, IN_MATCH, OPEN_TO_PLAY |
-| VoiceRoomTheme | DEFAULT, CHILL, DUO, RANKED, PARTY, MUSIC |
-| CosmeticType | AVATAR_FRAME, NAME_EFFECT, TAG_STYLE, PROFILE_THEME, BADGE, BANNER |
-| CosmeticRarity | COMMON, UNCOMMON, RARE, EPIC, LEGENDARY |
+VORTEX'in faz yapisi asagidaki gibidir. Her faz sirasinda islenecektir.
 
-### Sabitler (3)
-| Sabit | Açıklama |
-|-------|----------|
-| Permission | BitField izin bayrakları (46 bayrak) |
-| SERVER_BOOST_LEVELS | Boost seviye meta verisi (0-3: minBoosts, maxBitrate, banner, vanityUrl) |
-| PREMIUM_LIMITS | Tier limitleri (uploadMb, boosts, animatedAvatar, nameEffect, vb.) |
+### FAZ 1 — Admin Paneli (AKTIF)
+Admin paneli: dashboard, kullanici/sunucu yonetimi, audit log, icerik moderasyonu, rol/permission, report queue, moderation actions/history, appeal, verification, social link moderation, icerik inceleme, abuse paneli, premium yonetimi, dashboard KPI, internal notes, feature flags.
 
-### Arayüzler (23+)
-`IUser`, `IUserPublic`, `IServer`, `IServerMember`, `IRole`, `IChannelCategory`, `IChannel`, `IMessage`, `IMessagePreview`, `IAttachment`, `IReaction`, `IDMRoom`, `INotification`, `SocketEvents`, `ApiResponse<T>`, `ApiError`, `CursorPagination`, `CursorPage<T>`, `IGameActivity`, `IVoiceParticipant`, `ICosmeticItem`, `IUserEntitlement`, `IActiveCosmetics`
+### FAZ 2 — Kullanici Sistemi ve Profil Yapisi
+Kayit/giris, profil sistemi, premium profil ogeleri, sosyal linkler, verification ve rozetler, public profile.
 
----
+### FAZ 3 — Oyun Varligi, Muzik ve Level Sistemi
+Game presence, music presence, level/XP sistemi.
 
-## 8. Tamamlanan Fazlar
+### FAZ 4 — Sunucu Sistemi
+Sunucu olusturma, kanal sistemi, rol ve izin sistemi, davet sistemi, verified/official/creator server.
 
-### Eski İş Planı (Tamamlanan)
-| Faz | Konu | Durum |
-|-----|------|-------|
-| Faza 1 | Auth Sayfaları (Verify, Forgot/Reset Password) | ✅ |
-| Faza 2 | Ayarlar Paneli (6 sekme) | ✅ |
-| Faza 3 | Profil Modalı | ✅ |
-| Faza 4 | Arkadaşlık Sistemi | ✅ |
-| Faza 5 | Sunucu Ayarları (5.7 Audit Log hariç) | ✅ |
+### FAZ 5 — Mesajlasma ve DM Sistemi
+Sunucu ici mesajlasma, thread sistemi, DM ve grup DM.
 
-### Yeni Vizyon Fazları (Tamamlanan)
+### FAZ 6 — Ses Odalari
+Ses kanali temeli, sosyal ses odasi deneyimi, gelecek altyapi (ekran paylasimi, goruntulu gorusme).
 
-#### Faz 1 — Tasarım Sistemi Temeli ✅
-- `packages/icons` (70+ SVG ikon, 7 kategori)
-- Tailwind config: premium renkler, glow shadow'lar, animasyonlar, z-index
-- globals.css: premium utility sınıfları (glass-card, badge-premium, shimmer, btn-premium)
+### FAZ 7 — Premium, Nitro, Boost, Kozmetik
+Nitro, Pro Nitro, boost, kozmetik magazasi, billing sistemi.
 
-#### Faz 2 — Oyuncu Varlık Sistemi + Ses Odası Görsel Yenileme ✅
-- Oyun aktivite tipleri, activity store
-- GameActivityCard (compact + full), PartyStatusBadge
-- VoiceRoomCard (temalı: chill/duo/ranked/party/music)
-- SpeakingIndicator + SoundWave
-- ChannelList, MemberList, UserProfileModal entegrasyonları
+### FAZ 8 — Discovery / Kesif Sistemi
+Sunucu kesif sayfasi, trust filters, public server card.
 
-#### Faz 3 — Premium Kimlik Altyapısı ✅
-- PremiumName (gradient/gold/shimmer/aurora)
-- PremiumBadge (10 rozet tipi), BadgeRow
-- AvatarFrame (glow/gold-ring/aurora-ring/diamond-ring/fire)
-- PremiumTag (default/gradient/gold/holographic)
-- UserProfileModal premium yenileme
+### FAZ 9 — PWA, Mobil Uyum ve Performans
+PWA, mobil uyum, performans optimizasyonu.
 
-#### Faz 4 — Kozmetik Mağaza Altyapısı ✅
-- Mağaza veri modelleri (CosmeticType, CosmeticRarity, ICosmeticItem)
-- CosmeticShopModal (arama, 7 kategori, grid)
-- CosmeticDetailModal (önizleme, rarity glow, satın alma)
-- InventoryPanel (tipe göre gruplu, aktif/pasif toggle)
-- useCosmeticEffects hook
+### FAZ 10 — Tasarim Sistemi ve Gorsel Kimlik
+Genel tasarim dili, SVG ikon sistemi, profil karti tasarim dili.
 
-#### Faz 5 — Supabase Backend Migrasyonu ✅
-- Supabase proje kurulumu, SupabaseModule + SupabaseService
-- PostgreSQL şema (46 model, indexler, RLS, triggers)
-- Auth: SupabaseAuthGuard, supabase-auth.service.ts, hibrit JWT
-- Realtime: Socket.IO + Supabase Realtime hibrit
-- Storage: SupabaseStorageService + S3 fallback
-
-#### Faz 6 — Bildirim Sistemi ✅
-- Backend: notifications controller/service/module (6 endpoint)
-- Frontend: notification.service.ts, notification.store.ts
-- NotificationItem (8 tip ikonu), NotificationDropdown
-- ServerSidebar entegrasyonu, Socket.IO realtime
-
-#### Faz 7 — Premium Abonelik + Stripe + Kimlik Genişlemesi ✅
-
-**Temel (7.1-7.10):**
-- Stripe entegrasyonu (checkout, portal, webhook)
-- Prisma şema güncellemesi (stripeCustomerId)
-- premium.service.ts (abonelik CRUD, boost, webhook)
-- premium.controller.ts (9+ endpoint)
-- Frontend: premium.service.ts, premium.store.ts
-- SubscriptionPanel, NitroModal (priceId lookup)
-- usePremiumGate hook (özellik kilitleme)
-- SettingsDrawer Premium sekmesi
-
-**Genişletme (7.11-7.20):**
-- 7.11: Stripe webhook genişletme — invoice.payment_failed + checkout.session.completed, WebhookEvent modeli (idempotency + logging), retry/failure recovery
-- 7.12: ProductSyncService — Stripe→DB sync, tier çözümleme, ürün listeleme
-- 7.13: BillingHistoryPanel — filtre, arama, toplam harcama, fatura listesi
-- 7.14: EntitlementService — tier değişiminde grant/revoke, purchase/gift/reward kaynakları
-- 7.15: Boost satın alma — extra boost pack checkout, getUserBoosts, getServerBoosts
-- 7.16: CosmeticModule — backend service+controller, Stripe checkout tek seferlik kozmetik, webhook entitlement
-- 7.17: BillingSettingsPanel — plan karşılaştırma, upgrade/downgrade, iptal onayı
-- 7.18: ProfileCustomizationPanel — slot tabanlı kozmetik equip, entitlement doğrulama
-- 7.19: PremiumProfileCard — getPublicProfile endpoint, theme/name effect/avatar frame görselleştirme
-- 7.20: Profile showcase — schema showcase alanları, updateShowcase/getShowcase endpoint'leri, ProfileShowcaseEditor + ProfileShowcaseDisplay
+### FAZ 11 — Guvenlik ve Sistem Kurallari
+Teknik guvenlik, kurumsal kurallar.
 
 ---
 
-## 9. Açık Fazlar
+## 8. Su Anki Durum
 
-### Faz 8 — Admin Panel + Moderasyon + Verification Sistemi ❌
+### Tamamlanan Calismalar
 
-| # | Görev | Açıklama |
-|---|-------|----------|
-| 8.1 | Admin dashboard | İstatistikler (DAU, premium, verified sayıları) |
-| 8.2 | Kullanıcı yönetimi | Kullanıcı listesi, arama, detay, aksiyonlar |
-| 8.3 | Sunucu yönetimi + raporlar | Sunucu listesi, rapor yönetimi |
-| 8.4 | Audit log sistemi | Moderasyon denetim izi (Faza 5.7 bunu kullanacak) |
-| 8.5 | İçerik moderasyon araçları | Avatar/banner/bio inceleme |
-| 8.6 | Admin role/permission sistemi | Super Admin, Moderator, Support, Finance, Content Reviewer, Trust & Safety |
-| 8.7 | Report queue sistemi | Kullanıcı/sunucu/mesaj/medya/profil raporları |
-| 8.8 | Moderation actions | Warn, mute, timeout, suspend, ban, unban |
-| 8.9 | Moderation action history | Kim ne yaptı, ne zaman, neden |
-| 8.10 | Appeal/itiraz sistemi | Kullanıcı itiraz akışı |
-| 8.11 | Verification request sistemi | Kullanıcı/sunucu/creator verified başvurusu, official/partner onay |
-| 8.12 | Verification badge yönetimi | Verified User/Server, Official, Creator, Staff, Partner rozetleri + BadgeRow entegrasyonu |
-| 8.13 | Social link moderation | Domain whitelist/blacklist, zararlı link kontrol |
-| 8.14 | İçerik inceleme kuyruğu | Avatar, banner, icon, raporlanan görseller, bio, sosyal link |
-| 8.15 | Güvenlik/abuse paneli | Spam, çoklu hesap, invite abuse, fake verification |
-| 8.16 | Premium/ödeme yönetimi | Aktif abonelik, başarısız ödeme, iade, fraud |
-| 8.17 | Dashboard KPI genişletme | DAU, premium dönüşüm, verified sayıları, report hacmi, ödeme oranları |
-| 8.18 | Internal notes | Kullanıcı/sunucu iç not sistemi |
-| 8.19 | Feature flags/bakım modu | Emergency toggles, bakım modu |
+**Eski Is Plani (Tamamlanan):**
+- Faza 1: Auth Sayfalari (verify email, forgot/reset password)
+- Faza 2: Ayarlar Paneli (6 sekme)
+- Faza 3: Profil Modali
+- Faza 4: Arkadaslik Sistemi
+- Faza 5: Sunucu Ayarlari (5.7 Audit Log haric)
 
-### Faz 9 — Keşif + PWA + Sosyal Kimlik Genişletme ❌
+**Yeni Vizyon Fazlari (Tamamlanan):**
+- Faz 1: Tasarim Sistemi Temeli (icons, premium renkler, utility siniflar)
+- Faz 2: Oyuncu Varlik Sistemi + Ses Odasi Gorsel Yenileme
+- Faz 3: Premium Kimlik Altyapisi (PremiumName, BadgeRow, AvatarFrame, PremiumTag)
+- Faz 4: Kozmetik Magaza Altyapisi
+- Faz 5: Supabase Backend Migrasyonu (DB, Auth, Realtime, Storage)
+- Faz 6: Bildirim Sistemi
+- Faz 7: Premium Abonelik + Stripe + Premium Kimlik Genislemesi (7.1-7.20)
 
-| # | Görev | Açıklama |
-|---|-------|----------|
-| 9.1 | Sunucu keşif sayfası | Filtreleme, arama |
-| 9.2 | PWA manifest + service worker | PWA altyapısı |
-| 9.3 | Performans optimizasyonu | Lazy load, code splitting |
-| 9.4 | SEO + meta tag'ler | Arama motoru optimizasyonu |
-| 9.5 | Final test + hata düzeltmeleri | Son kontroller |
-| 9.6 | Discovery ranking | Trending, popular, new, verified, official, creator, kategori bazlı |
-| 9.7 | Discovery trust filters | Verified/official/creator/boosted filtresi, report threshold |
-| 9.8 | Profile Card V2 | Aktif oyun, müzik, level/XP, sosyal link, verification badge, showcase, premium görünüm |
-| 9.9 | Rich Presence genişletme | Oyun süresi, duo/party arama, müzik presence, custom activity, provider bağımsız |
-| 9.10 | Social Links sistemi | Instagram, X, YouTube, Twitch, TikTok, Steam, Spotify, Website + SVG ikonlar |
-| 9.11 | Public Profile | Paylaşılabilir URL (`/u/username`), verification badge, sosyal link, oyunlar, level, kozmetik |
-| 9.12 | User Level/XP sistemi | XP progression (mesaj, ses, etkileşim), spam korumalı, level badge/progress bar |
-| 9.13 | Server trust görünümü | Verified/official/creator server badge'leri |
-| 9.14 | Public server card | Keşif kartı (cover, rozetler, kategori, aktif üye, güven sinyali, boost seviyesi) |
-| 9.15 | PWA install UX | Install prompt, banner, mobil yönlendirme |
-| 9.16 | Offline/fallback ekranları | Çevrimdışı UX |
-| 9.17 | Monitoring/error tracking | Hata izleme altyapısı |
-| 9.18 | Analytics/event tracking | Signup, premium, checkout, profile, discovery, verification, social link olayları |
-| 9.19 | Final polish | Empty/loading states, skeleton, motion polish, accessibility |
+**Faz 1 (Admin Panel) — AKTIF (1.1–1.10 tamamlandi):**
+- 1.1 Dashboard
+- 1.2 Kullanici yonetimi
+- 1.3 Sunucu yonetimi + raporlar
+- 1.4 Audit log sistemi
+- 1.5 Icerik moderasyon araclari
+- 1.6 Admin role/permission sistemi
+- 1.7 Report queue sistemi
+- 1.8 Moderation actions (warn, mute, timeout, suspend, ban)
+- 1.9 Moderation action history
+- 1.10 Appeal/itiraz sistemi
+
+**Siradaki:** 1.11 Verification Request Sistemi
+
+### Bugfix Gecmisi (26 Mart 2026)
+- tsconfig target ES2017 → ES2020 (BigInt destegi)
+- InviteTab response type duzeltmesi (auto-unwrap interceptor uyumu)
+- notification.store.ts implicit any duzeltmesi
+- Prisma $transaction kaldirildi (Supabase pooler uyumsuzlugu — 9 kullanim, 4 dosya)
+- SQL migration guncellendi (eksik tablolar ve kolonlar)
+- Login requiresTwoFactor runtime hatasi duzeltildi (null guard + auth endpoint refresh bypass)
 
 ---
 
-## 10. Kodlama Kuralları
+## 9. Kodlama Kurallari
 
-1. **Baştan başlama YOK** — mevcut kod üzerine inşa et
-2. **Modüler yapı** — dosyalar ~150 satır max, büyüyen dosyalar bölünür
-3. **Her adımda 0 TypeScript hatası** — adım atılmadan önce kontrol edilir
-4. **Tek seferde bir faz** — bitirmeden diğerine geçme
-5. **Feature-based organizasyon** — `features/`, `stores/`, `services/`, `hooks/` yapısı
-6. **Import tutarlılığı** — `@vortex/types`, `@vortex/utils`, `@vortex/icons` workspace paketleri
-7. **Backend modüler** — NestJS module/controller/service üçlüsü
+1. **Bastan baslama YOK** — mevcut kod uzerine insa et
+2. **Moduler yapi** — dosyalar 80-150 satir, 180+ bolunsun, 220+ kabul edilmez
+3. **Her adimda 0 TypeScript hatasi** — adim atilmadan once kontrol edilir
+4. **Tek seferde bir faz** — bitirmeden digerine gecme
+5. **Feature-based organizasyon** — components, hooks, services, stores, schemas, types, utils, api
+6. **Import tutarliligi** — `@vortex/types`, `@vortex/utils`, `@vortex/icons` workspace paketleri
+7. **Backend moduler** — NestJS module/controller/service uclusu
 8. **Prisma schema tek dosya** — `apps/api/prisma/schema.prisma`
-9. **SQL migration ertelenmiş** — "fazları bitirelim sonra tüm tabloyu ekleyelim"
-10. **Circular dependency çözümü** — `@Inject(forwardRef(() => Service))` kullanımı
+9. **Circular dependency cozumu** — `@Inject(forwardRef(() => Service))` kullanimi
+10. **Business logic ile UI ayrilacak** — tek dosyaya yuzlerce satir kod yigilmayacak
+11. **Tekrar eden kod azaltilacak** — reusable component mantigi korunacak
+12. **Hardcoded tekrarlar minimum** — magic string kullanimindan kacinilacak
+13. **Mevcut mimari bozulmadan genisletme yapilacak**
+14. **Faz disiplini** — aktif faz tamamlanmadan baska faza gecilmez, hata varsa oncelik duzeltme
+15. **Alt gorev disiplini** — buyuk isler kucuk alt gorevlere bolunur, bir alt gorev green olmadan digerine gecilmez
 
 ---
 
-## 11. Tasarım Kuralları
+## 10. Tasarim Kurallari
 
-1. **SVG ikon kullanımı** — emoji ikon kullanılmaz, `@vortex/icons` veya `lucide-react`
-2. **Premium renkler** — gold, silver, diamond, aurora (Tailwind config'de tanımlı)
-3. **Glass card efekti** — `glass-card` utility sınıfı (backdrop-blur + border)
-4. **Animasyonlar** — framer-motion ile tutarlı easing ve süre
-5. **Karanlık tema öncelikli** — tüm UI dark mode baz alınarak tasarlanır
-6. **Tailwind utility-first** — inline style yerine Tailwind sınıfları
-7. **Radix UI primitifleri** — erişilebilir dialog, dropdown, tooltip, switch
-8. **Responsive değil** — desktop-first tasarım (PWA Faz 9'da işlenecek)
+1. **SVG ikon kullanimi** — emoji ikon kullanilmaz, `@vortex/icons` veya `lucide-react`
+2. **Premium renkler** — gold, silver, diamond, aurora (Tailwind config'de tanimli)
+3. **Glass card efekti** — `glass-card` utility sinifi (backdrop-blur + border)
+4. **Animasyonlar** — framer-motion ile tutarli easing ve sure
+5. **Karanlik tema oncelikli** — tum UI dark mode baz alinarak tasarlanir
+6. **Tailwind utility-first** — inline style yerine Tailwind siniflari
+7. **Radix UI primitifleri** — erisilebilir dialog, dropdown, tooltip, switch
+8. **Modern, premium, profesyonel** — sofistike, guclu gorsel hiyerarsi
+9. **Discord'dan ayrisan tasarim** — kullanici "bu duz Discord clone degil" demeli
 
 ---
 
-## 12. Ortam Yapılandırması
+## 11. Kalite Kapisi
 
-### Backend Değişkenler (`apps/api/.env`)
+Bir gorev ancak su durumda tamamlanmis sayilir:
+- TypeScript hatasi 0
+- Lint hatasi 0
+- Build basarili
+- Runtime hatasi yok
+- UI aciliyor
+- Temel akis calisiyor
+- Import/export hatalari yok
+- Bos state, loading state, error state kontrol edildi
+- Dokumantasyon guncellendi
+- Sonraki gorev net sekilde yazildi
+
+---
+
+## 12. Yasaklar
+
+- Faz bitmeden baska faza gecmek
+- Emoji icon ile UI tamamlamak
+- Cok uzun tek dosya yazmak
+- Fake button / fake page birakmak
+- Placeholder mantigi ile kritik akislari gecistirmek
+- Verification ile premium'u karistirmak
+- Bastan yeniden baslamak
+- Calismayan ama "sonra duzeltilir" denilen kritik feature birakmak
+- Sirf hizli bitsin diye mimariyi bozmak
+
+---
+
+## 13. Ortam Yapilandirmasi
+
+### Backend Degiskenler (`apps/api/.env`)
 ```
-# Genel
 NODE_ENV=development
 PORT=3001
 CORS_ORIGINS=http://localhost:3000
-API_URL=http://localhost:3001
-WEB_URL=http://localhost:3000
-
-# JWT
 JWT_ACCESS_SECRET=...
 JWT_REFRESH_SECRET=...
-
-# Veritabanı
 DATABASE_URL=postgresql://...@supabase
-
-# Supabase
 SUPABASE_URL=https://...supabase.co
 SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
-
-# Stripe
 STRIPE_SECRET_KEY=sk_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PLUS_MONTHLY_PRICE_ID=price_...
 STRIPE_PLUS_YEARLY_PRICE_ID=price_...
 STRIPE_ULTRA_MONTHLY_PRICE_ID=price_...
 STRIPE_ULTRA_YEARLY_PRICE_ID=price_...
-
-# Storage (S3 veya Supabase)
 STORAGE_ENDPOINT=...
 STORAGE_ACCESS_KEY=...
 STORAGE_SECRET_KEY=...
 STORAGE_BUCKET=vortex
-STORAGE_PUBLIC_URL=...
-
-# SMTP
-SMTP_HOST=...
-SMTP_PORT=587
-SMTP_USER=...
-SMTP_PASS=...
-SMTP_FROM=Vortex <noreply@vortex.app>
-
-# VAPID (Push)
-VAPID_PUBLIC_KEY=...
-VAPID_PRIVATE_KEY=...
-
-# Redis
-REDIS_URL=redis://...
 ```
 
-### Frontend Değişkenler (`apps/web/.env.local`)
+### Frontend Degiskenler (`apps/web/.env.local`)
 ```
+NEXT_PUBLIC_API_URL=http://localhost:3001
 NEXT_PUBLIC_SUPABASE_URL=https://...supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
-NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
-NEXT_PUBLIC_STRIPE_PLUS_MONTHLY_PRICE_ID=price_...
-NEXT_PUBLIC_STRIPE_PLUS_YEARLY_PRICE_ID=price_...
-NEXT_PUBLIC_STRIPE_ULTRA_MONTHLY_PRICE_ID=price_...
-NEXT_PUBLIC_STRIPE_ULTRA_YEARLY_PRICE_ID=price_...
+NEXT_PUBLIC_STRIPE_PLUS_MONTHLY=price_...
+NEXT_PUBLIC_STRIPE_PLUS_YEARLY=price_...
+NEXT_PUBLIC_STRIPE_ULTRA_MONTHLY=price_...
+NEXT_PUBLIC_STRIPE_ULTRA_YEARLY=price_...
 ```
 
 ---
 
-## 13. API Endpoint Haritası
+## 14. Referans Dosyalar
 
-### Auth (`/api/v1/auth/`)
-| Yöntem | Yol | Açıklama |
-|--------|-----|----------|
-| POST | /register | Kayıt |
-| POST | /login | Giriş |
-| POST | /refresh | Token yenileme |
-| POST | /logout | Çıkış |
-| POST | /verify-email | E-posta doğrulama |
-| POST | /forgot-password | Şifre sıfırlama isteği |
-| POST | /reset-password | Şifre sıfırlama |
-| POST | /supabase/sync | Supabase kullanıcı senkronizasyonu |
-| POST | /2fa/setup | 2FA kurulumu |
-| POST | /2fa/verify | 2FA doğrulama |
-| DELETE | /2fa | 2FA kaldırma |
-
-### Users (`/api/v1/users/`)
-| Yöntem | Yol | Açıklama |
-|--------|-----|----------|
-| GET | /@me | Mevcut kullanıcı bilgisi |
-| PATCH | /@me | Profil güncelleme |
-| GET | /@me/sessions | Aktif oturumlar |
-| DELETE | /@me/sessions/:id | Oturum sonlandırma |
-| PATCH | /@me/password | Şifre değiştirme |
-| GET | /@me/showcase | Showcase verisi |
-| PATCH | /@me/showcase | Showcase güncelleme |
-| GET | /:id/profile | Public profil |
-
-### Premium (`/api/v1/premium/`)
-| Yöntem | Yol | Açıklama |
-|--------|-----|----------|
-| GET | /subscription | Mevcut abonelik |
-| POST | /checkout | Stripe checkout oturumu |
-| POST | /portal | Stripe müşteri portalı |
-| POST | /webhook | Stripe webhook handler |
-| GET | /products | Ürün listesi |
-| POST | /products/sync | Stripe→DB ürün senkronizasyonu |
-| GET | /entitlements | Kullanıcı yetkilendirmeleri |
-| GET | /entitlements/check/:key | Tek yetkilendirme kontrolü |
-| GET | /boosts/active | Kullanıcı boost'ları |
-| GET | /servers/:serverId/boosts | Sunucu boost'ları |
-| POST | /boosts/purchase | Boost paketi satın alma |
-| GET | /billing-history | Fatura geçmişi |
-| GET | /webhook-events | Webhook event listesi |
-| POST | /webhook-events/:id/retry | Webhook event yeniden işleme |
-
-### Cosmetics (`/api/v1/cosmetics/`)
-| Yöntem | Yol | Açıklama |
-|--------|-----|----------|
-| GET | /catalog | Mağaza kataloğu |
-| GET | /my-entitlements | Sahip olunan kozmetikler |
-| GET | /active | Aktif kozmetikler |
-| PATCH | /active | Aktif kozmetik değiştirme |
-| POST | /:cosmeticId/purchase | Kozmetik satın alma |
-
-### Notifications (`/api/v1/notifications/`)
-| Yöntem | Yol | Açıklama |
-|--------|-----|----------|
-| GET | / | Bildirim listesi |
-| GET | /unread-count | Okunmamış sayısı |
-| PATCH | /:id/read | Okundu işaretle |
-| PATCH | /read-all | Tümünü okundu işaretle |
-| DELETE | /:id | Bildirim sil |
-| DELETE | / | Tüm bildirimleri sil |
-
-### Friends (`/api/v1/friends/`)
-| Yöntem | Yol | Açıklama |
-|--------|-----|----------|
-| GET | / | Arkadaş listesi |
-| POST | /request | Arkadaşlık isteği gönder |
-| GET | /requests | Bekleyen istekler |
-| POST | /requests/:id/accept | İstek kabul |
-| POST | /requests/:id/decline | İstek reddet |
-| DELETE | /:id | Arkadaşlıktan çıkar |
-| POST | /block/:id | Engelle |
-| DELETE | /block/:id | Engeli kaldır |
-| GET | /blocked | Engellenenler listesi |
-
-### Servers, Channels, Messages, DM
-> Standart CRUD endpoint'leri (oluşturma, listeleme, güncelleme, silme, üye yönetimi, davet, ban/kick)
-
----
-
-## 14. İstatistikler
-
-| Kategori | Sayı |
-|----------|------|
-| Prisma Modelleri | 46 |
-| Toplam Model Alanı | ~350+ |
-| API Modülleri (NestJS) | 16 |
-| Frontend Feature Klasörleri | 9 |
-| Frontend Servisleri | 10 |
-| Zustand Store'ları | 9 |
-| Custom Hook'lar | 7 |
-| React Bileşenleri | 50+ |
-| NestJS Controller'lar | 16 |
-| NestJS Service'ler | 16+ |
-| SVG İkonlar | 70+ |
-| Tip Tanımları | 26+ |
-| Enumlar | 13 |
-| Workspace Paketleri | 3 |
-
----
-
-## 15. Mevcut Durum Özeti
-
-| Alan | Durum |
-|------|-------|
-| Son tamamlanan faz | Faz 7 (Premium + Stripe + Kimlik Genişlemesi) ✅ |
-| Sıradaki faz | Faz 8 (Admin Panel + Moderasyon + Verification) |
-| TypeScript hata sayısı | 0 |
-| Backend çalışıyor mu? | NestJS @ localhost:3001 |
-| Frontend çalışıyor mu? | Next.js @ localhost:3000 |
-| Veritabanı | PostgreSQL (Supabase) |
-| Ödeme sistemi | Stripe (abonelik + tek seferlik + webhook) |
-| Auth | Supabase Auth (hibrit, legacy JWT fallback) |
-
----
-
-## 16. AI Asistanı İçin Talimatlar
-
-Bu projeye devam edecek AI asistanları için kurallar:
-
-1. **Bu dosyayı oku** — yeni sohbet açıldığında ilk bu dosyayı oku
-2. **NEXT_TASK.md'yi kontrol et** — sıradaki görevi öğrenmek için
-3. **CHANGELOG.md'yi güncelle** — her tamamlanan adımdan sonra
-4. **PROGRESS.md'yi güncelle** — her faz/adım tamamlandığında checkbox işaretle
-5. **Mevcut kodu oku, sonra yaz** — dosya oluşturmadan/düzenlemeden önce mevcut kodu anla
-6. **0 TypeScript hatası** — her adım sonrasında kontrol et
-7. **Modüler kal** — dosya 150 satırı geçerse böl
-8. **Feature-based organizasyona uy** — doğru klasöre dosyaları koy
-9. **Verification ≠ Premium** — bu kuralı asla ihlal etme
-10. **Baştan başlama** — mevcut kod üzerine inşa et, asla silme/yeniden yazma
-11. **Hayali özellik ekleme** — sadece mevcut iş planındaki görevleri uygula
-12. **Import'ları kontrol et** — `@vortex/types`, `@vortex/icons` paketlerini doğru kullan
-
----
-
-## 17. Önemli Notlar
-
-- **Faza 5.7 Audit Log** sekmesi → Faz 8.4'teki gerçek audit log backend'ini kullanacak (ayrı backend yazılmayacak)
-- **`lucide-react` hala kurulu** — `@vortex/icons` ile birlikte, kademeli geçiş yapılıyor
-- **SQL migration ertelenmiş** — Prisma schema güncel ama migration dosyası fazlar bitince toplu yapılacak
-- **Mevcut foundation'lar korunuyor:**
-  - Faz 2 activity altyapısı → Faz 9'da genişletilecek
-  - Faz 3 badge/frame/tag altyapısı → Faz 8'de verification badge, Faz 9'da showcase
-  - Faz 4 kozmetik mağaza → Faz 7'de one-time purchase genişletildi ✅
-- **Ödeme modeli:** Vortex Plus (temel premium) + Vortex Ultra (tam premium). Monthly + Yearly seçenekleri.
+| Dosya | Aciklama |
+|-------|----------|
+| `VORTEX_MASTER_DOC.md` | Bu dosya — ana referans dokumani |
+| `PROGRESS.md` | Faz faz ilerleme takibi (checklist) |
+| `CHANGELOG.md` | Yapilan degisikliklerin kayit defteri |
+| `NEXT_TASK.md` | Aktif gorev ve siradaki is |
+| `BUGFIX_REPORT.md` | Hata duzeltme kaydi |

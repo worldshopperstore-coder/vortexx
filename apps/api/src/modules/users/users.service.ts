@@ -98,8 +98,29 @@ export class UsersService {
     const update: Record<string, string> = {};
     if (data.showcaseBadges) update.showcaseBadges = JSON.stringify(data.showcaseBadges.slice(0, 6));
     if (data.showcaseGames) update.showcaseGames = JSON.stringify(data.showcaseGames.slice(0, 4));
-    if (data.showcaseLinks) update.showcaseLinks = JSON.stringify(data.showcaseLinks.slice(0, 5));
     if (data.showcaseCosmetics) update.showcaseCosmetics = JSON.stringify(data.showcaseCosmetics.slice(0, 6));
+
+    // Validate links against domain rules
+    if (data.showcaseLinks) {
+      const links = data.showcaseLinks.slice(0, 5);
+      const blockRules = await this.prisma.linkDomainRule.findMany({ where: { action: 'BLOCK' } });
+      const allowRules = await this.prisma.linkDomainRule.findMany({ where: { action: 'ALLOW' } });
+
+      for (const link of links) {
+        try {
+          const hostname = new URL(link.url).hostname.toLowerCase();
+          const isBlocked = blockRules.some((r) => hostname === r.domain || hostname.endsWith('.' + r.domain));
+          const isAllowed = allowRules.some((r) => hostname === r.domain || hostname.endsWith('.' + r.domain));
+          if (isBlocked && !isAllowed) {
+            throw new BadRequestException(`Engelli domain: ${hostname}`);
+          }
+        } catch (e) {
+          if (e instanceof BadRequestException) throw e;
+          throw new BadRequestException(`Geçersiz URL: ${link.url}`);
+        }
+      }
+      update.showcaseLinks = JSON.stringify(links);
+    }
 
     await this.prisma.profile.upsert({
       where: { userId },

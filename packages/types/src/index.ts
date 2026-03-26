@@ -169,6 +169,142 @@ export const APPEAL_STATUS_LABELS: Record<AppealStatus, string> = {
   [AppealStatus.WITHDRAWN]: 'Geri Çekildi',
 };
 
+// ─── Verification Request ─────────────────────────────────────────────────────
+
+export enum VerificationRequestType {
+  USER = 'USER',
+  SERVER = 'SERVER',
+  CREATOR = 'CREATOR',
+  OFFICIAL = 'OFFICIAL',
+}
+
+export const VERIFICATION_TYPE_LABELS: Record<VerificationRequestType, string> = {
+  [VerificationRequestType.USER]: 'Kullanıcı',
+  [VerificationRequestType.SERVER]: 'Sunucu',
+  [VerificationRequestType.CREATOR]: 'İçerik Üretici',
+  [VerificationRequestType.OFFICIAL]: 'Resmi Kurum',
+};
+
+export enum VerificationRequestStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  DENIED = 'DENIED',
+  WITHDRAWN = 'WITHDRAWN',
+}
+
+export const VERIFICATION_STATUS_LABELS: Record<VerificationRequestStatus, string> = {
+  [VerificationRequestStatus.PENDING]: 'Bekliyor',
+  [VerificationRequestStatus.APPROVED]: 'Onaylandı',
+  [VerificationRequestStatus.DENIED]: 'Reddedildi',
+  [VerificationRequestStatus.WITHDRAWN]: 'Geri Çekildi',
+};
+
+// ─── Link Moderation ─────────────────────────────────────────────────────────
+
+export enum LinkDomainAction {
+  ALLOW = 'ALLOW',
+  BLOCK = 'BLOCK',
+}
+
+export const LINK_DOMAIN_ACTION_LABELS: Record<LinkDomainAction, string> = {
+  [LinkDomainAction.ALLOW]: 'İzin Ver',
+  [LinkDomainAction.BLOCK]: 'Engelle',
+};
+
+export enum LinkReportStatus {
+  PENDING = 'PENDING',
+  RESOLVED = 'RESOLVED',
+  DISMISSED = 'DISMISSED',
+}
+
+export const LINK_REPORT_STATUS_LABELS: Record<LinkReportStatus, string> = {
+  [LinkReportStatus.PENDING]: 'Bekliyor',
+  [LinkReportStatus.RESOLVED]: 'Çözüldü',
+  [LinkReportStatus.DISMISSED]: 'Reddedildi',
+};
+
+// ─── Content Review ──────────────────────────────────────────────────────────
+
+export enum ContentReviewType {
+  AVATAR = 'AVATAR',
+  BANNER = 'BANNER',
+  SERVER_ICON = 'SERVER_ICON',
+  BIO = 'BIO',
+  SOCIAL_LINK = 'SOCIAL_LINK',
+  IMAGE = 'IMAGE',
+}
+
+export const CONTENT_REVIEW_TYPE_LABELS: Record<ContentReviewType, string> = {
+  [ContentReviewType.AVATAR]: 'Avatar',
+  [ContentReviewType.BANNER]: 'Banner',
+  [ContentReviewType.SERVER_ICON]: 'Sunucu İkonu',
+  [ContentReviewType.BIO]: 'Biyografi',
+  [ContentReviewType.SOCIAL_LINK]: 'Sosyal Link',
+  [ContentReviewType.IMAGE]: 'Görsel',
+};
+
+export enum ContentReviewStatus {
+  PENDING = 'PENDING',
+  IN_REVIEW = 'IN_REVIEW',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
+export const CONTENT_REVIEW_STATUS_LABELS: Record<ContentReviewStatus, string> = {
+  [ContentReviewStatus.PENDING]: 'Bekliyor',
+  [ContentReviewStatus.IN_REVIEW]: 'İnceleniyor',
+  [ContentReviewStatus.APPROVED]: 'Onaylandı',
+  [ContentReviewStatus.REJECTED]: 'Reddedildi',
+};
+
+// ─── Abuse / Security ────────────────────────────────────────────────────────
+
+export enum AbuseIncidentType {
+  SPAM = 'SPAM',
+  MULTI_ACCOUNT = 'MULTI_ACCOUNT',
+  INVITE_ABUSE = 'INVITE_ABUSE',
+  FAKE_REPORT = 'FAKE_REPORT',
+  FAKE_VERIFICATION = 'FAKE_VERIFICATION',
+  OTHER = 'OTHER',
+}
+
+export const ABUSE_TYPE_LABELS: Record<AbuseIncidentType, string> = {
+  [AbuseIncidentType.SPAM]: 'Spam',
+  [AbuseIncidentType.MULTI_ACCOUNT]: 'Çoklu Hesap',
+  [AbuseIncidentType.INVITE_ABUSE]: 'Davet Suistimali',
+  [AbuseIncidentType.FAKE_REPORT]: 'Sahte Rapor',
+  [AbuseIncidentType.FAKE_VERIFICATION]: 'Sahte Doğrulama',
+  [AbuseIncidentType.OTHER]: 'Diğer',
+};
+
+export enum AbuseIncidentStatus {
+  OPEN = 'OPEN',
+  INVESTIGATING = 'INVESTIGATING',
+  RESOLVED = 'RESOLVED',
+  DISMISSED = 'DISMISSED',
+}
+
+export const ABUSE_STATUS_LABELS: Record<AbuseIncidentStatus, string> = {
+  [AbuseIncidentStatus.OPEN]: 'Açık',
+  [AbuseIncidentStatus.INVESTIGATING]: 'İnceleniyor',
+  [AbuseIncidentStatus.RESOLVED]: 'Çözüldü',
+  [AbuseIncidentStatus.DISMISSED]: 'Reddedildi',
+};
+
+export enum AbuseSeverity {
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
+  CRITICAL = 'CRITICAL',
+}
+
+export const ABUSE_SEVERITY_LABELS: Record<AbuseSeverity, string> = {
+  [AbuseSeverity.LOW]: 'Düşük',
+  [AbuseSeverity.MEDIUM]: 'Orta',
+  [AbuseSeverity.HIGH]: 'Yüksek',
+  [AbuseSeverity.CRITICAL]: 'Kritik',
+};
+
 // ─── Permission Flags (BitField) ──────────────────────────────────────────────
 
 export const Permission = {

@@ -270,4 +270,203 @@ export const adminService = {
     const res = await api.patch(`/admin/appeals/${appealId}/review`, { status, reviewNotes });
     return unwrap(res);
   },
+
+  // ── Verification Requests ───────────────────────────────────────────
+
+  getVerificationRequests: async (params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    type?: string;
+    search?: string;
+    sortOrder?: string;
+  }) => {
+    const res = await api.get('/admin/verification-requests', { params });
+    return unwrap(res);
+  },
+
+  getVerificationStats: async () => {
+    const res = await api.get('/admin/verification-requests/stats');
+    return unwrap(res);
+  },
+
+  getVerificationDetail: async (requestId: string) => {
+    const res = await api.get(`/admin/verification-requests/${requestId}`);
+    return unwrap(res);
+  },
+
+  createVerificationRequest: async (data: {
+    userId?: string;
+    serverId?: string;
+    type: string;
+    reason: string;
+    evidence?: string;
+  }) => {
+    const res = await api.post('/admin/verification-requests', data);
+    return unwrap(res);
+  },
+
+  reviewVerificationRequest: async (requestId: string, status: 'APPROVED' | 'DENIED', reviewNotes?: string) => {
+    const res = await api.patch(`/admin/verification-requests/${requestId}/review`, { status, reviewNotes });
+    return unwrap(res);
+  },
+
+  withdrawVerificationRequest: async (requestId: string) => {
+    const res = await api.patch(`/admin/verification-requests/${requestId}/withdraw`, {});
+    return unwrap(res);
+  },
+
+  // Badge management
+  getUserBadges: async (userId: string) => {
+    const res = await api.get(`/admin/users/${userId}/badges`);
+    return unwrap(res);
+  },
+
+  addBadge: async (userId: string, badge: string) => {
+    const res = await api.post(`/admin/users/${userId}/badges`, { badge });
+    return unwrap(res);
+  },
+
+  removeBadge: async (userId: string, badge: string) => {
+    const res = await api.delete(`/admin/users/${userId}/badges/${badge}`);
+    return unwrap(res);
+  },
+
+  // Link Moderation
+  getLinkModerationStats: async () => {
+    const res = await api.get('/admin/link-moderation/stats');
+    return unwrap(res);
+  },
+
+  getDomainRules: async (params?: { page?: number; limit?: number; action?: string; search?: string }) => {
+    const res = await api.get('/admin/link-moderation/domain-rules', { params });
+    return unwrap(res);
+  },
+
+  addDomainRule: async (data: { domain: string; action: string; reason?: string }) => {
+    const res = await api.post('/admin/link-moderation/domain-rules', data);
+    return unwrap(res);
+  },
+
+  updateDomainRule: async (id: string, data: { action?: string; reason?: string }) => {
+    const res = await api.patch(`/admin/link-moderation/domain-rules/${id}`, data);
+    return unwrap(res);
+  },
+
+  deleteDomainRule: async (id: string) => {
+    const res = await api.delete(`/admin/link-moderation/domain-rules/${id}`);
+    return unwrap(res);
+  },
+
+  getLinkReports: async (params?: { page?: number; limit?: number; status?: string }) => {
+    const res = await api.get('/admin/link-moderation/reports', { params });
+    return unwrap(res);
+  },
+
+  createLinkReport: async (data: { targetUserId: string; platform: string; url: string; reason: string }) => {
+    const res = await api.post('/admin/link-moderation/reports', data);
+    return unwrap(res);
+  },
+
+  reviewLinkReport: async (id: string, data: { status: string; reviewNotes?: string }) => {
+    const res = await api.patch(`/admin/link-moderation/reports/${id}/review`, data);
+    return unwrap(res);
+  },
+
+  // Content Review Queue
+  getContentReviewStats: async () => {
+    const res = await api.get('/admin/content-review/stats');
+    return unwrap(res);
+  },
+
+  getContentReviewQueue: async (params?: { page?: number; limit?: number; status?: string; type?: string; priority?: string; assignedToId?: string }) => {
+    const res = await api.get('/admin/content-review', { params });
+    return unwrap(res);
+  },
+
+  getContentReviewDetail: async (id: string) => {
+    const res = await api.get(`/admin/content-review/${id}`);
+    return unwrap(res);
+  },
+
+  createContentReview: async (data: { type: string; targetUserId?: string; targetServerId?: string; contentUrl?: string; contentText?: string; reportId?: string; priority?: string }) => {
+    const res = await api.post('/admin/content-review', data);
+    return unwrap(res);
+  },
+
+  assignContentReview: async (id: string) => {
+    const res = await api.patch(`/admin/content-review/${id}/assign`, {});
+    return unwrap(res);
+  },
+
+  unassignContentReview: async (id: string) => {
+    const res = await api.patch(`/admin/content-review/${id}/unassign`, {});
+    return unwrap(res);
+  },
+
+  reviewContent: async (id: string, data: { status: string; reviewNotes?: string }) => {
+    const res = await api.patch(`/admin/content-review/${id}/review`, data);
+    return unwrap(res);
+  },
+
+  updateContentReviewPriority: async (id: string, priority: string) => {
+    const res = await api.patch(`/admin/content-review/${id}/priority`, { priority });
+    return unwrap(res);
+  },
+
+  // Abuse / Security Panel
+  getAbuseStats: async () => {
+    const res = await api.get('/admin/abuse/stats');
+    return unwrap(res);
+  },
+
+  getAbuseIncidents: async (params?: { page?: number; limit?: number; status?: string; type?: string; severity?: string; assignedToId?: string }) => {
+    const res = await api.get('/admin/abuse/incidents', { params });
+    return unwrap(res);
+  },
+
+  getAbuseIncident: async (id: string) => {
+    const res = await api.get(`/admin/abuse/incidents/${id}`);
+    return unwrap(res);
+  },
+
+  createAbuseIncident: async (data: { type: string; severity?: string; title: string; description?: string; relatedUserIds?: string[]; relatedIPs?: string[] }) => {
+    const res = await api.post('/admin/abuse/incidents', data);
+    return unwrap(res);
+  },
+
+  assignAbuseIncident: async (id: string) => {
+    const res = await api.patch(`/admin/abuse/incidents/${id}/assign`, {});
+    return unwrap(res);
+  },
+
+  resolveAbuseIncident: async (id: string, data: { status: string; resolvedNotes?: string }) => {
+    const res = await api.patch(`/admin/abuse/incidents/${id}/resolve`, data);
+    return unwrap(res);
+  },
+
+  updateAbuseSeverity: async (id: string, severity: string) => {
+    const res = await api.patch(`/admin/abuse/incidents/${id}/severity`, { severity });
+    return unwrap(res);
+  },
+
+  getIPRules: async (params?: { page?: number; limit?: number; action?: string; search?: string }) => {
+    const res = await api.get('/admin/abuse/ip-rules', { params });
+    return unwrap(res);
+  },
+
+  addIPRule: async (data: { ipAddress: string; action: string; reason?: string; expiresAt?: string }) => {
+    const res = await api.post('/admin/abuse/ip-rules', data);
+    return unwrap(res);
+  },
+
+  updateIPRule: async (id: string, data: { action?: string; reason?: string; expiresAt?: string | null }) => {
+    const res = await api.patch(`/admin/abuse/ip-rules/${id}`, data);
+    return unwrap(res);
+  },
+
+  deleteIPRule: async (id: string) => {
+    const res = await api.delete(`/admin/abuse/ip-rules/${id}`);
+    return unwrap(res);
+  },
 };

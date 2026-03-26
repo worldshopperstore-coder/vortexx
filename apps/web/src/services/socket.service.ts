@@ -1,6 +1,5 @@
 import { io, Socket } from 'socket.io-client';
 import { useAuthStore } from '@/stores/auth.store';
-import { supabase } from '@/lib/supabase';
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -9,15 +8,11 @@ class SocketService {
   private voiceSocket: Socket | null = null;
   private typingTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
-  async connect() {
+  connect() {
     if (this.socket?.connected) return;
 
-    // Prefer Supabase session token, fall back to legacy
-    let token = useAuthStore.getState().accessToken;
-    try {
-      const { data } = await supabase.auth.getSession();
-      if (data.session?.access_token) token = data.session.access_token;
-    } catch { /* use legacy */ }
+    const token = useAuthStore.getState().accessToken;
+    if (!token) return;
 
     this.socket = io(`${SOCKET_URL}/realtime`, {
       auth: { token },
@@ -33,13 +28,10 @@ class SocketService {
     });
   }
 
-  async connectVoice() {
+  connectVoice() {
     if (this.voiceSocket?.connected) return;
-    let token = useAuthStore.getState().accessToken;
-    try {
-      const { data } = await supabase.auth.getSession();
-      if (data.session?.access_token) token = data.session.access_token;
-    } catch { /* use legacy */ }
+    const token = useAuthStore.getState().accessToken;
+    if (!token) return;
 
     this.voiceSocket = io(`${SOCKET_URL}/voice`, {
       auth: { token },

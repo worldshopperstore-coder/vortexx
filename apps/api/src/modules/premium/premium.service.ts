@@ -81,30 +81,26 @@ export class PremiumService {
     const server = await this.prisma.server.findUnique({ where: { id: serverId } });
     if (!server) throw new NotFoundException('Sunucu bulunamadı');
 
-    const boosts = await this.prisma.$transaction(async (tx) => {
-      await tx.boostInventory.update({
-        where: { userId },
-        data: { usedBoosts: { increment: count } },
-      });
-
-      const created = await tx.serverBoost.createMany({
-        data: Array.from({ length: count }, () => ({
-          userId,
-          serverId,
-          endsAt: new Date(Date.now() + 30 * 24 * 3600 * 1000),
-        })),
-      });
-
-      // Recount boosts and update level
-      const totalBoosts = await tx.serverBoost.count({
-        where: { serverId, endsAt: { gt: new Date() } },
-      });
-
-      const level = totalBoosts >= 14 ? 3 : totalBoosts >= 7 ? 2 : totalBoosts >= 2 ? 1 : 0;
-      await tx.server.update({ where: { id: serverId }, data: { boostLevel: level, boostCount: totalBoosts } });
-
-      return created;
+    await this.prisma.boostInventory.update({
+      where: { userId },
+      data: { usedBoosts: { increment: count } },
     });
+
+    await this.prisma.serverBoost.createMany({
+      data: Array.from({ length: count }, () => ({
+        userId,
+        serverId,
+        endsAt: new Date(Date.now() + 30 * 24 * 3600 * 1000),
+      })),
+    });
+
+    // Recount boosts and update level
+    const totalBoosts = await this.prisma.serverBoost.count({
+      where: { serverId, endsAt: { gt: new Date() } },
+    });
+
+    const level = totalBoosts >= 14 ? 3 : totalBoosts >= 7 ? 2 : totalBoosts >= 2 ? 1 : 0;
+    await this.prisma.server.update({ where: { id: serverId }, data: { boostLevel: level, boostCount: totalBoosts } });
 
     return { boosted: true, count };
   }
@@ -115,14 +111,12 @@ export class PremiumService {
     });
     if (!activeBoosts.length) throw new NotFoundException('Bu sunucuya aktif boost yok');
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.serverBoost.deleteMany({ where: { userId, serverId } });
-      await tx.boostInventory.update({ where: { userId }, data: { usedBoosts: { decrement: activeBoosts.length } } });
+    await this.prisma.serverBoost.deleteMany({ where: { userId, serverId } });
+    await this.prisma.boostInventory.update({ where: { userId }, data: { usedBoosts: { decrement: activeBoosts.length } } });
 
-      const totalBoosts = await tx.serverBoost.count({ where: { serverId, endsAt: { gt: new Date() } } });
-      const level = totalBoosts >= 14 ? 3 : totalBoosts >= 7 ? 2 : totalBoosts >= 2 ? 1 : 0;
-      await tx.server.update({ where: { id: serverId }, data: { boostLevel: level, boostCount: totalBoosts } });
-    });
+    const totalBoosts = await this.prisma.serverBoost.count({ where: { serverId, endsAt: { gt: new Date() } } });
+    const boostLevel = totalBoosts >= 14 ? 3 : totalBoosts >= 7 ? 2 : totalBoosts >= 2 ? 1 : 0;
+    await this.prisma.server.update({ where: { id: serverId }, data: { boostLevel, boostCount: totalBoosts } });
 
     return { unboosted: true };
   }
@@ -461,7 +455,7 @@ export class PremiumService {
 
   async getWebhookEvents(page = 1, limit = 50) {
     const skip = (page - 1) * limit;
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total] = await Promise.all([
       this.prisma.webhookEvent.findMany({
         orderBy: { createdAt: 'desc' },
         skip,

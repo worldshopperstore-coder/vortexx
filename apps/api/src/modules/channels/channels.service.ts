@@ -124,26 +124,29 @@ export class ChannelsService {
     const channel = await this.prisma.channel.findUnique({ where: { id: channelId } });
     if (!channel?.serverId) return BigInt(0);
 
-    let perms = await this.serversService.computePermissions(channel.serverId, userId);
+    // Fetch permissions and channel overwrites in parallel
+    const [permsBase, overwrites, everyoneRole, member] = await Promise.all([
+      this.serversService.computePermissions(channel.serverId, userId),
+      this.prisma.channelPermissionOverwrite.findMany({ where: { channelId } }),
+      this.prisma.role.findFirst({
+        where: { serverId: channel.serverId, isDefault: true },
+        select: { id: true },
+      }),
+      this.prisma.serverMember.findUnique({
+        where: { userId_serverId: { serverId: channel.serverId, userId } },
+        include: { roles: { select: { roleId: true } } },
+      }),
+    ]);
+
+    let perms = permsBase;
     if (perms & BigInt('8')) return BigInt('9223372036854775807'); // ADMINISTRATOR
 
-    const overwrites = await this.prisma.channelPermissionOverwrite.findMany({ where: { channelId } });
-
     // @everyone overwrite
-    const everyoneRole = await this.prisma.role.findFirst({
-      where: { serverId: channel.serverId, isDefault: true },
-    });
     const everyoneOw = overwrites.find((o) => o.targetId === everyoneRole?.id);
     if (everyoneOw) {
       perms &= ~BigInt(everyoneOw.deny);
       perms |= BigInt(everyoneOw.allow);
     }
-
-    // Role overwrites
-    const member = await this.prisma.serverMember.findUnique({
-      where: { userId_serverId: { serverId: channel.serverId, userId } },
-      include: { roles: { select: { roleId: true } } },
-    });
 
     if (member) {
       const roleIds = member.roles.map((r) => r.roleId);

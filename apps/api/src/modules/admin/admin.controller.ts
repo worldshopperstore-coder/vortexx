@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, UseGuards, Query, Param, Body } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, UseGuards, Query, Param, Body } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -82,6 +82,32 @@ export class AdminController {
     @CurrentUser('id') actorId: string,
   ) {
     return this.adminService.toggleUserDisabled(id, disabled, actorId);
+  }
+
+  // ── Badge Management ───────────────────────────────────────────────
+
+  @Get('users/:id/badges')
+  @RequirePermissions(AdminPermission.MANAGE_USERS)
+  getUserBadges(@Param('id') id: string) {
+    return this.adminService.getUserBadges(id);
+  }
+
+  @Post('users/:id/badges')
+  @RequirePermissions(AdminPermission.MANAGE_VERIFICATION)
+  addBadge(
+    @Param('id') id: string,
+    @Body('badge') badge: string,
+  ) {
+    return this.adminService.addBadge(id, badge);
+  }
+
+  @Delete('users/:id/badges/:badge')
+  @RequirePermissions(AdminPermission.MANAGE_VERIFICATION)
+  removeBadge(
+    @Param('id') id: string,
+    @Param('badge') badge: string,
+  ) {
+    return this.adminService.removeBadge(id, badge);
   }
 
   // ── Server Management ────────────────────────────────────────────────

@@ -31,19 +31,13 @@ export interface RegisterPayload {
 
 export const authService = {
   async login(payload: LoginPayload) {
-    const { data } = await api.post(
-      '/auth/login',
-      payload,
-    );
-    return data;
+    const res = await api.post('/auth/login', payload);
+    return res.data;
   },
 
   async register(payload: RegisterPayload) {
-    const { data } = await api.post(
-      '/auth/register',
-      payload,
-    );
-    return data;
+    const res = await api.post('/auth/register', payload);
+    return res.data;
   },
 
   async logout() {

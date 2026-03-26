@@ -173,6 +173,18 @@ export default function AdminDashboard() {
         <Link href="/admin/appeals" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
           İtirazlar
         </Link>
+        <Link href="/admin/verification" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Doğrulama
+        </Link>
+        <Link href="/admin/link-moderation" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Link Moderasyon
+        </Link>
+        <Link href="/admin/content-review" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          İçerik İnceleme
+        </Link>
+        <Link href="/admin/security" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Güvenlik
+        </Link>
       </div>
 
       {/* Stat Cards */}

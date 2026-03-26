@@ -244,6 +244,73 @@ export class AdminService {
     });
   }
 
+  // ── Badge Management ──────────────────────────────────────────────────
+
+  private readonly VALID_BADGES = [
+    'verified', 'partner', 'moderator', 'developer', 'contributor',
+    'bug_hunter', 'early_supporter', 'booster',
+  ];
+
+  async getUserBadges(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, username: true, tag: true, badges: true, premiumTier: true },
+    });
+    if (!user) throw new NotFoundException('Kullanıcı bulunamadı');
+    let badges: string[];
+    try { badges = JSON.parse(user.badges); } catch { badges = []; }
+    return { ...user, badges };
+  }
+
+  async addBadge(userId: string, badge: string) {
+    if (!this.VALID_BADGES.includes(badge)) {
+      throw new BadRequestException(`Geçersiz rozet: ${badge}`);
+    }
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { badges: true },
+    });
+    if (!user) throw new NotFoundException('Kullanıcı bulunamadı');
+
+    let badges: string[];
+    try { badges = JSON.parse(user.badges); } catch { badges = []; }
+
+    if (badges.includes(badge)) {
+      throw new BadRequestException('Kullanıcı bu rozete zaten sahip');
+    }
+
+    badges.push(badge);
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { badges: JSON.stringify(badges) },
+      select: { id: true, username: true, badges: true },
+    });
+    return { ...updated, badges };
+  }
+
+  async removeBadge(userId: string, badge: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { badges: true },
+    });
+    if (!user) throw new NotFoundException('Kullanıcı bulunamadı');
+
+    let badges: string[];
+    try { badges = JSON.parse(user.badges); } catch { badges = []; }
+
+    if (!badges.includes(badge)) {
+      throw new BadRequestException('Kullanıcı bu rozete sahip değil');
+    }
+
+    badges = badges.filter((b) => b !== badge);
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { badges: JSON.stringify(badges) },
+      select: { id: true, username: true, badges: true },
+    });
+    return { ...updated, badges };
+  }
+
   // ── Server Management ─────────────────────────────────────────────────
 
   async getServers(params: {

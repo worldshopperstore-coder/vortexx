@@ -11,10 +11,18 @@ import { ModerationActionController } from './moderation-action.controller';
 import { ModerationActionService } from './moderation-action.service';
 import { AppealController } from './appeal.controller';
 import { AppealService } from './appeal.service';
+import { VerificationRequestController } from './verification-request.controller';
+import { VerificationRequestService } from './verification-request.service';
+import { LinkModerationController } from './link-moderation.controller';
+import { LinkModerationService } from './link-moderation.service';
+import { ContentReviewController } from './content-review.controller';
+import { ContentReviewService } from './content-review.service';
+import { AbuseController } from './abuse.controller';
+import { AbuseService } from './abuse.service';
 
 @Module({
-  controllers: [AdminController, AuditLogController, ContentModerationController, ReportQueueController, ModerationActionController, AppealController],
-  providers: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService],
-  exports: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService],
+  controllers: [AdminController, AuditLogController, ContentModerationController, ReportQueueController, ModerationActionController, AppealController, VerificationRequestController, LinkModerationController, ContentReviewController, AbuseController],
+  providers: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService],
+  exports: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService],
 })
 export class AdminModule {}

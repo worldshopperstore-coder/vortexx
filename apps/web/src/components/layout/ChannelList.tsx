@@ -56,6 +56,7 @@ export function ChannelList() {
   const router = useRouter();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const openEditServerModal = useUIStore((s) => s.openEditServerModal);
+  const openCreateChannelModal = useUIStore((s) => s.openCreateChannelModal);
   const voiceChannelId = useUIStore((s) => s.voiceChannelId);
   const joinVoice = useUIStore((s) => s.joinVoice);
 
@@ -163,7 +164,7 @@ export function ChannelList() {
                     className="opacity-0 hover:opacity-100 transition-opacity"
                     onClick={(e) => {
                       e.stopPropagation();
-                      // TODO: open create channel modal
+                      openCreateChannelModal(serverId, cat.id);
                     }}
                   />
                 </Tooltip>

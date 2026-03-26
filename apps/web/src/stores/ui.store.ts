@@ -24,6 +24,7 @@ interface UIState {
   profileModal: string | null;
   nitroModal: boolean;
   cosmeticShopModal: boolean;
+  createChannelModal: { serverId: string; categoryId: string | null } | null;
 
   // Actions
   toggleMemberList: () => void;
@@ -40,6 +41,8 @@ interface UIState {
   openCreateServer: () => void;
   openNitroModal: () => void;
   openCosmeticShop: () => void;
+  openCreateChannelModal: (serverId: string, categoryId: string | null) => void;
+  closeCreateChannelModal: () => void;
   setCosmeticShopModal: (open: boolean) => void;
   // Aliases for component compatibility
   setCreateServerModal: (open: boolean) => void;
@@ -64,6 +67,7 @@ export const useUIStore = create<UIState>((set) => ({
   profileModal: null,
   nitroModal: false,
   cosmeticShopModal: false,
+  createChannelModal: null,
 
   toggleMemberList: () => set((s) => ({ showMemberList: !s.showMemberList })),
 
@@ -92,7 +96,9 @@ export const useUIStore = create<UIState>((set) => ({
   openProfileModal: (userId) => set({ profileModal: userId }),
   openEditServerModal: (serverId) => set({ editServerModal: serverId }),
   closeModals: () =>
-    set({ profileModal: null, createServerModal: false, editServerModal: null, nitroModal: false, cosmeticShopModal: false }),
+    set({ profileModal: null, createServerModal: false, editServerModal: null, nitroModal: false, cosmeticShopModal: false, createChannelModal: null }),
+  openCreateChannelModal: (serverId, categoryId) => set({ createChannelModal: { serverId, categoryId } }),
+  closeCreateChannelModal: () => set({ createChannelModal: null }),
   openCreateServer: () => set({ createServerModal: true }),
   openNitroModal: () => set({ nitroModal: true }),
   openCosmeticShop: () => set({ cosmeticShopModal: true }),

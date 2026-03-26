@@ -72,6 +72,18 @@ model User {
   threads              Thread[]
   appeals              Appeal[]          @relation("appealUser")
   appealReviews        Appeal[]          @relation("appealReviewer")
+  verificationRequests VerificationRequest[] @relation("verificationUser")
+  verificationReviews  VerificationRequest[] @relation("verificationReviewer")
+  linkDomainRules      LinkDomainRule[]      @relation("linkDomainRuleAdder")
+  linkReportsSubmitted LinkReport[]          @relation("linkReporter")
+  linkReportsReceived  LinkReport[]          @relation("linkReportTarget")
+  linkReportsReviewed  LinkReport[]          @relation("linkReportReviewer")
+  contentReviewsTarget   ContentReview[]     @relation("contentReviewTarget")
+  contentReviewsAssigned ContentReview[]     @relation("contentReviewAssignee")
+  contentReviewsReviewed ContentReview[]     @relation("contentReviewReviewer")
+  abuseAssigned          AbuseIncident[]     @relation("abuseAssignee")
+  abuseResolved          AbuseIncident[]     @relation("abuseResolver")
+  ipSecurityRules        IPSecurityRule[]    @relation("ipRuleAdder")
 
   @@unique([username, tag])
   @@index([email])
@@ -234,6 +246,8 @@ model Server {
   emojis      ServerEmoji[]
   stickers    ServerSticker[]
   webhooks    Webhook[]
+  verificationRequests VerificationRequest[]
+  contentReviews       ContentReview[]       @relation("contentReviewServer")
 
   @@index([ownerId])
   @@index([vanityUrl])
@@ -885,6 +899,161 @@ model Appeal {
   @@index([moderationActionId])
   @@index([status])
   @@map("appeals")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VERIFICATION REQUESTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model VerificationRequest {
+  id            String    @id @default(cuid())
+  userId        String
+  serverId      String?
+  type          String    // USER | SERVER | CREATOR | OFFICIAL
+  status        String    @default("PENDING") // PENDING | APPROVED | DENIED | WITHDRAWN
+  reason        String
+  evidence      String?
+  reviewedById  String?
+  reviewNotes   String?
+  reviewedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation("verificationUser", fields: [userId], references: [id])
+  reviewer      User?     @relation("verificationReviewer", fields: [reviewedById], references: [id])
+  server        Server?   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([serverId])
+  @@index([status])
+  @@index([type])
+  @@map("verification_requests")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LINK MODERATION
+// ─────────────────────────────────────────────────────────────────────────────
+
+model LinkDomainRule {
+  id        String   @id @default(cuid())
+  domain    String   @unique          // e.g. "example.com"
+  action    String   @default("BLOCK") // ALLOW | BLOCK
+  reason    String?
+  addedById String?
+  addedBy   User?    @relation("linkDomainRuleAdder", fields: [addedById], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([domain])
+  @@index([action])
+  @@map("link_domain_rules")
+}
+
+model LinkReport {
+  id          String    @id @default(cuid())
+  reporterId  String
+  targetUserId String
+  platform    String                    // twitter, github, etc.
+  url         String
+  reason      String
+  status      String   @default("PENDING") // PENDING | RESOLVED | DISMISSED
+  reviewedById String?
+  reviewNotes  String?
+  reviewedAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  reporter    User     @relation("linkReporter", fields: [reporterId], references: [id])
+  targetUser  User     @relation("linkReportTarget", fields: [targetUserId], references: [id])
+  reviewer    User?    @relation("linkReportReviewer", fields: [reviewedById], references: [id])
+
+  @@index([status])
+  @@index([targetUserId])
+  @@map("link_reports")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CONTENT REVIEW QUEUE
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ContentReview {
+  id              String    @id @default(cuid())
+  type            String                    // AVATAR | BANNER | SERVER_ICON | BIO | SOCIAL_LINK | IMAGE
+  targetUserId    String?
+  targetServerId  String?
+  contentUrl      String?                   // Storage URL / key for images
+  contentText     String?                   // Text snapshot (bio, social link)
+  reportId        String?                   // Linked report if triggered by report
+  status          String    @default("PENDING") // PENDING | IN_REVIEW | APPROVED | REJECTED
+  priority        String    @default("NORMAL")  // LOW | NORMAL | HIGH | URGENT
+  assignedToId    String?
+  assignedAt      DateTime?
+  reviewedById    String?
+  reviewNotes     String?
+  reviewedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  targetUser      User?    @relation("contentReviewTarget", fields: [targetUserId], references: [id])
+  targetServer    Server?  @relation("contentReviewServer", fields: [targetServerId], references: [id])
+  assignedTo      User?    @relation("contentReviewAssignee", fields: [assignedToId], references: [id])
+  reviewer        User?    @relation("contentReviewReviewer", fields: [reviewedById], references: [id])
+
+  @@index([status])
+  @@index([type])
+  @@index([priority])
+  @@index([targetUserId])
+  @@index([targetServerId])
+  @@index([assignedToId])
+  @@map("content_reviews")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ABUSE / SECURITY
+// ─────────────────────────────────────────────────────────────────────────────
+
+model AbuseIncident {
+  id              String    @id @default(cuid())
+  type            String                    // SPAM | MULTI_ACCOUNT | INVITE_ABUSE | FAKE_REPORT | FAKE_VERIFICATION | OTHER
+  status          String    @default("OPEN") // OPEN | INVESTIGATING | RESOLVED | DISMISSED
+  severity        String    @default("MEDIUM") // LOW | MEDIUM | HIGH | CRITICAL
+  title           String
+  description     String?
+  relatedUserIds  String    @default("[]")  // JSON array of user IDs
+  relatedIPs      String    @default("[]")  // JSON array of IPs
+  assignedToId    String?
+  assignedAt      DateTime?
+  resolvedById    String?
+  resolvedNotes   String?
+  resolvedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  assignedTo      User?    @relation("abuseAssignee", fields: [assignedToId], references: [id])
+  resolvedBy      User?    @relation("abuseResolver", fields: [resolvedById], references: [id])
+
+  @@index([status])
+  @@index([type])
+  @@index([severity])
+  @@index([assignedToId])
+  @@map("abuse_incidents")
+}
+
+model IPSecurityRule {
+  id        String    @id @default(cuid())
+  ipAddress String    @unique
+  action    String    @default("BLOCK") // MONITOR | BLOCK
+  reason    String?
+  addedById String?
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  addedBy   User?    @relation("ipRuleAdder", fields: [addedById], references: [id])
+
+  @@index([ipAddress])
+  @@index([action])
+  @@map("ip_security_rules")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

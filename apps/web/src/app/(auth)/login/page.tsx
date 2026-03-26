@@ -38,16 +38,16 @@ export default function LoginPage() {
   const onSubmit = async (data: FormData) => {
     try {
       const res = await authService.login(data);
-      if (res.requiresTwoFactor) {
+      if (res?.requiresTwoFactor) {
         setRequires2FA(true);
         return;
       }
-      if (res.accessToken) setToken(res.accessToken);
-      setUser(res.user);
+      if (res?.accessToken) setToken(res.accessToken);
+      if (res?.user) setUser(res.user);
       toast.success('Hoş geldiniz!');
       router.push('/channels/me');
     } catch (err: any) {
-      toast.error(err.response?.data?.message ?? err.message ?? 'Giriş yapılamadı');
+      toast.error(err?.message ?? 'Giriş yapılamadı');
     }
   };
 

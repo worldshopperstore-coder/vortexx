@@ -607,3 +607,95 @@ CREATE TRIGGER tr_channels_updated_at BEFORE UPDATE ON channels FOR EACH ROW EXE
 CREATE TRIGGER tr_messages_updated_at BEFORE UPDATE ON messages FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 CREATE TRIGGER tr_subscriptions_updated_at BEFORE UPDATE ON subscriptions FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 CREATE TRIGGER tr_friend_requests_updated_at BEFORE UPDATE ON friend_requests FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- ============================================================================
+-- FAZ 7-8 EKSİK TABLO VE ALAN GÜNCELLEMELERİ
+-- ============================================================================
+
+-- ─── USER: role + stripeCustomerId ───────────────────────────────────────────
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'USER';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS "stripeCustomerId" TEXT;
+
+-- ─── PROFILE: showcase alanları ──────────────────────────────────────────────
+
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS "showcaseBadges" TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS "showcaseGames" TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS "showcaseLinks" TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS "showcaseCosmetics" TEXT NOT NULL DEFAULT '[]';
+
+-- ─── COSMETIC_ITEMS: price + availableUntil ──────────────────────────────────
+
+ALTER TABLE cosmetic_items ADD COLUMN IF NOT EXISTS price INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE cosmetic_items ADD COLUMN IF NOT EXISTS "availableUntil" TIMESTAMPTZ;
+
+-- ─── REPORTS: Faz 8.7 genişletme ────────────────────────────────────────────
+
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'NORMAL';
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS "assignedToId" TEXT REFERENCES users(id);
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS "assignedAt" TIMESTAMPTZ;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS notes TEXT;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT now();
+
+CREATE INDEX IF NOT EXISTS idx_reports_assignedToId ON reports("assignedToId");
+CREATE INDEX IF NOT EXISTS idx_reports_priority ON reports(priority);
+
+CREATE TRIGGER tr_reports_updated_at BEFORE UPDATE ON reports FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- ─── WEBHOOK EVENTS ──────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS webhook_events (
+  id              TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "stripeEventId" TEXT UNIQUE NOT NULL,
+  type            TEXT NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'RECEIVED',
+  payload         TEXT,
+  error           TEXT,
+  "processedAt"   TIMESTAMPTZ,
+  "createdAt"     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_webhook_events_stripeEventId ON webhook_events("stripeEventId");
+
+-- ─── MODERATION ACTIONS (Faz 8.8) ───────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS moderation_actions (
+  id            TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "targetId"    TEXT NOT NULL REFERENCES users(id),
+  "actorId"     TEXT NOT NULL REFERENCES users(id),
+  type          TEXT NOT NULL,
+  reason        TEXT NOT NULL,
+  duration      INTEGER,
+  "expiresAt"   TIMESTAMPTZ,
+  "isActive"    BOOLEAN NOT NULL DEFAULT true,
+  "revokedAt"   TIMESTAMPTZ,
+  "revokedById" TEXT REFERENCES users(id),
+  "revokeReason" TEXT,
+  "reportId"    TEXT,
+  notes         TEXT,
+  "createdAt"   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_moderation_actions_targetId ON moderation_actions("targetId");
+CREATE INDEX IF NOT EXISTS idx_moderation_actions_actorId ON moderation_actions("actorId");
+CREATE INDEX IF NOT EXISTS idx_moderation_actions_type ON moderation_actions(type);
+CREATE INDEX IF NOT EXISTS idx_moderation_actions_isActive ON moderation_actions("isActive");
+
+-- ─── APPEALS (Faz 8.10) ─────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS appeals (
+  id                    TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "userId"              TEXT NOT NULL REFERENCES users(id),
+  "moderationActionId"  TEXT NOT NULL REFERENCES moderation_actions(id),
+  status                TEXT NOT NULL DEFAULT 'PENDING',
+  reason                TEXT NOT NULL,
+  "userStatement"       TEXT,
+  "reviewedAt"          TIMESTAMPTZ,
+  "reviewedById"        TEXT REFERENCES users(id),
+  "reviewNotes"         TEXT,
+  "createdAt"           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_appeals_userId ON appeals("userId");
+CREATE INDEX IF NOT EXISTS idx_appeals_status ON appeals(status);
+CREATE INDEX IF NOT EXISTS idx_appeals_moderationActionId ON appeals("moderationActionId");
+
+CREATE TRIGGER tr_appeals_updated_at BEFORE UPDATE ON appeals FOR EACH ROW EXECUTE FUNCTION update_updated_at();

@@ -24,7 +24,7 @@ export function InviteTab({ serverId, activeChannelId }: InviteTabProps) {
 
   const createMutation = useMutation({
     mutationFn: () =>
-      api.post<{ data: InviteResponse }>(`/servers/${serverId}/channels/${activeChannelId}/invites`, {
+      api.post<InviteResponse>(`/servers/${serverId}/channels/${activeChannelId}/invites`, {
         maxUses: maxUses || null,
         expiresIn: expiresIn || null,
       }).then(r => r.data),

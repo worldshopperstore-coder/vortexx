@@ -61,10 +61,8 @@ export class FriendsService {
     if (request.receiverId !== userId) throw new ForbiddenException('Bu isteği kabul etme yetkiniz yok');
     if (request.status !== 'PENDING') throw new BadRequestException('İstek zaten işleme alındı');
 
-    await this.prisma.$transaction([
-      this.prisma.friendRequest.update({ where: { id: requestId }, data: { status: 'ACCEPTED' } }),
-      this.prisma.friendship.create({ data: { userId: request.requesterId, friendId: request.receiverId } }),
-    ]);
+    await this.prisma.friendRequest.update({ where: { id: requestId }, data: { status: 'ACCEPTED' } });
+    await this.prisma.friendship.create({ data: { userId: request.requesterId, friendId: request.receiverId } });
 
     return { message: 'Arkadaşlık isteği kabul edildi' };
   }

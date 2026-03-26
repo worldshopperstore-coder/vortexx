@@ -6,7 +6,7 @@ import { adminService } from '@/services/admin.service';
 import {
   ArrowLeft, Shield, CreditCard, MessageSquare,
   Server, AlertTriangle, Calendar, Mail, User,
-  VolumeX, Timer, Ban, ShieldOff, Clock,
+  VolumeX, Timer, Ban, ShieldOff, Clock, Award, Plus, X,
 } from 'lucide-react';
 
 interface UserDetail {
@@ -31,6 +31,7 @@ interface UserDetail {
     serverMemberships: number;
     reports: number;
   };
+  badges: string;
   subscription: {
     id: string;
     plan: string;
@@ -40,6 +41,17 @@ interface UserDetail {
 }
 
 const ROLES = ['USER', 'SUPPORT', 'MODERATOR', 'ADMIN'] as const;
+
+const ALL_BADGES: { key: string; label: string; color: string }[] = [
+  { key: 'verified', label: 'Doğrulanmış', color: 'bg-blue-500/20 text-blue-400 border-blue-500/30' },
+  { key: 'partner', label: 'Partner', color: 'bg-purple-500/20 text-purple-400 border-purple-500/30' },
+  { key: 'moderator', label: 'Moderatör', color: 'bg-orange-500/20 text-orange-400 border-orange-500/30' },
+  { key: 'developer', label: 'Geliştirici', color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' },
+  { key: 'contributor', label: 'Katkıcı', color: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30' },
+  { key: 'bug_hunter', label: 'Bug Avcısı', color: 'bg-red-500/20 text-red-400 border-red-500/30' },
+  { key: 'early_supporter', label: 'Erken Destekçi', color: 'bg-amber-500/20 text-amber-400 border-amber-500/30' },
+  { key: 'booster', label: 'Booster', color: 'bg-pink-500/20 text-pink-400 border-pink-500/30' },
+];
 
 const ROLE_COLORS: Record<string, string> = {
   ADMIN: 'bg-red-500/20 text-red-400 border-red-500/30',
@@ -66,6 +78,9 @@ export default function AdminUserDetail({ userId, onBack }: AdminUserDetailProps
   const [actionLoading, setActionLoading] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'role' | 'disable' | null>(null);
   const [selectedRole, setSelectedRole] = useState('');
+  const [userBadges, setUserBadges] = useState<string[]>([]);
+  const [badgeLoading, setBadgeLoading] = useState(false);
+  const [addBadgeKey, setAddBadgeKey] = useState('');
 
   useEffect(() => {
     loadUser();
@@ -78,6 +93,7 @@ export default function AdminUserDetail({ userId, onBack }: AdminUserDetailProps
       const data = await adminService.getUserDetail(userId);
       setUser(data);
       setSelectedRole(data.role);
+      try { setUserBadges(JSON.parse(data.badges || '[]')); } catch { setUserBadges([]); }
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Kullanıcı yüklenemedi');
     } finally {
@@ -110,6 +126,33 @@ export default function AdminUserDetail({ userId, onBack }: AdminUserDetailProps
       setError(err?.response?.data?.message || 'Durum güncellenemedi');
     } finally {
       setActionLoading(false);
+    }
+  }
+
+  async function handleAddBadge() {
+    if (!user || !addBadgeKey) return;
+    setBadgeLoading(true);
+    try {
+      const res = await adminService.addBadge(user.id, addBadgeKey);
+      setUserBadges(res.badges);
+      setAddBadgeKey('');
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Rozet eklenemedi');
+    } finally {
+      setBadgeLoading(false);
+    }
+  }
+
+  async function handleRemoveBadge(badge: string) {
+    if (!user) return;
+    setBadgeLoading(true);
+    try {
+      const res = await adminService.removeBadge(user.id, badge);
+      setUserBadges(res.badges);
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Rozet kaldırılamadı');
+    } finally {
+      setBadgeLoading(false);
     }
   }
 
@@ -293,6 +336,69 @@ export default function AdminUserDetail({ userId, onBack }: AdminUserDetailProps
             </button>
           )}
         </div>
+      </div>
+
+      {/* Badge Management */}
+      <div className="bg-zinc-800/60 border border-zinc-700/50 rounded-xl p-5 space-y-4">
+        <h3 className="text-sm font-semibold text-zinc-300 uppercase tracking-wider flex items-center gap-2">
+          <Award className="w-4 h-4" /> Rozetler
+        </h3>
+
+        {/* Current badges */}
+        <div className="flex flex-wrap gap-2">
+          {userBadges.length === 0 ? (
+            <span className="text-sm text-zinc-500">Rozet yok</span>
+          ) : (
+            userBadges.map((b) => {
+              const cfg = ALL_BADGES.find((ab) => ab.key === b);
+              return (
+                <span
+                  key={b}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    cfg?.color || 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30'
+                  }`}
+                >
+                  {cfg?.label || b}
+                  <button
+                    onClick={() => handleRemoveBadge(b)}
+                    disabled={badgeLoading}
+                    className="ml-0.5 hover:text-white transition-colors disabled:opacity-50"
+                    title="Kaldır"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              );
+            })
+          )}
+        </div>
+
+        {/* Add badge */}
+        {(() => {
+          const available = ALL_BADGES.filter((ab) => !userBadges.includes(ab.key));
+          if (available.length === 0) return null;
+          return (
+            <div className="flex items-center gap-2 flex-wrap">
+              <select
+                value={addBadgeKey}
+                onChange={(e) => setAddBadgeKey(e.target.value)}
+                className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+              >
+                <option value="">Rozet seç...</option>
+                {available.map((ab) => (
+                  <option key={ab.key} value={ab.key}>{ab.label}</option>
+                ))}
+              </select>
+              <button
+                onClick={handleAddBadge}
+                disabled={badgeLoading || !addBadgeKey}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg disabled:opacity-50 transition-colors"
+              >
+                <Plus className="w-3 h-3" /> Ekle
+              </button>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Moderation History */}
