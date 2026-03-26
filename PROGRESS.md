@@ -1,7 +1,7 @@
 # VORTEX — Proje Ilerleme Takibi
 
 > **Son Guncelleme:** 26 Mart 2026
-> **Durum:** Faz 1 (Admin Panel) aktif — 1.1–1.10 tamamlandi, 1.11 sirada
+> **Durum:** Faz 1 (Admin Panel) aktif — 1.1–1.15 tamamlandi, 1.16 sirada
 > **Son Denetim:** 26 Mart 2026 — Kapsamli retrospektif audit tamamlandi (TS 0 hata, Prisma gecerli, IDE 0 hata, tum fazlar dogrulandi)
 
 ---
@@ -28,7 +28,7 @@
 
 ---
 
-## FAZ 1 — Admin Paneli (AKTIF) ✓ 1.1–1.10 Audit: 26.03.2026
+## FAZ 1 — Admin Paneli (AKTIF) ✓ 1.1–1.15 tamamlandi
 
 ### 1.1 Dashboard
 - [x] Backend: admin.service.ts — dashboard istatistikleri
@@ -93,27 +93,27 @@
 - [x] Route: /admin/appeals sayfasi
 
 ### 1.11 Verification Request Sistemi
-- [ ] Prisma: VerificationRequest modeli
-- [ ] Backend: verification-request.service.ts
-- [ ] Backend: verification-request.controller.ts
-- [ ] Frontend: AdminVerificationRequests.tsx
-- [ ] Route: /admin/verification sayfasi
+- [x] Prisma: VerificationRequest modeli
+- [x] Backend: verification-request.service.ts
+- [x] Backend: verification-request.controller.ts
+- [x] Frontend: AdminVerificationRequests.tsx
+- [x] Route: /admin/verification sayfasi
 
 ### 1.12 Verification Badge Yonetimi
-- [ ] Badge turleri: Verified User, Verified Server, Official, Creator, Staff, Partner
-- [ ] BadgeRow entegrasyonu (Faz 3 genisletme)
+- [x] Badge turleri: Verified User, Verified Server, Official, Creator, Staff, Partner
+- [x] BadgeRow entegrasyonu (Faz 3 genisletme)
 
 ### 1.13 Social Link Moderation
-- [ ] Domain whitelist/blacklist
-- [ ] Zararli link kontrol mantigi
-- [ ] Link raporlama
+- [x] Domain whitelist/blacklist
+- [x] Zararli link kontrol mantigi
+- [x] Link raporlama
 
 ### 1.14 Icerik Inceleme Kuyrugu
-- [ ] Avatar, banner, server icon, raporlanan gorseller, bio, sosyal linkler
+- [x] Avatar, banner, server icon, raporlanan gorseller, bio, sosyal linkler
 
 ### 1.15 Guvenlik/Abuse Paneli
-- [ ] Spam, coklu hesap suphesi, invite abuse
-- [ ] Anormal report artisi, fake verification girisimleri
+- [x] Spam, coklu hesap suphesi, invite abuse
+- [x] Anormal report artisi, fake verification girisimleri
 
 ### 1.16 Premium/Odeme Yonetimi (Admin)
 - [ ] Aktif abonelik, basarisiz odeme, iade, fraud
@@ -202,6 +202,6 @@
 
 ## Nerede Kaldik?
 
-> **Son durum:** Faz 1 (Admin Panel) aktif — 1.1–1.10 tamamlandi
-> **Siradaki:** 1.11 Verification Request Sistemi
+> **Son durum:** Faz 1 (Admin Panel) aktif — 1.1–1.15 tamamlandi
+> **Siradaki:** 1.16 Premium/Odeme Yonetimi (Admin)
 > **Faz 1 bitisindan sonra:** Faz 2 (Kullanici Sistemi ve Profil Yapisi)

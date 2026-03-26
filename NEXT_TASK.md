@@ -2,7 +2,7 @@
 
 > **Son Guncelleme:** 26 Mart 2026
 > **Aktif Faz:** Faz 1 — Admin Panel
-> **Durum:** 1.1–1.10 tamamlandi. 1.11'e geciliyor.
+> **Durum:** 1.1–1.15 tamamlandi. 1.16'ya geciliyor.
 
 ---
 
@@ -13,7 +13,7 @@ Admin paneli gercek operasyon paneli olacak. Verification sistemi, mavi tik / on
 
 ---
 
-## Tamamlanan Gorevler (1.1–1.10)
+## Tamamlanan Gorevler (1.1–1.15)
 
 | # | Gorev | Durum |
 |---|-------|-------|
@@ -27,86 +27,73 @@ Admin paneli gercek operasyon paneli olacak. Verification sistemi, mavi tik / on
 | 1.8 | Moderation actions (warn, mute, timeout, suspend, ban) | Tamamlandi |
 | 1.9 | Moderation action history | Tamamlandi |
 | 1.10 | Appeal/itiraz sistemi | Tamamlandi |
+| 1.11 | Verification request sistemi | Tamamlandi |
+| 1.12 | Verification badge yonetimi | Tamamlandi |
+| 1.13 | Social link moderation | Tamamlandi |
+| 1.14 | Icerik inceleme kuyrugu | Tamamlandi |
+| 1.15 | Guvenlik/abuse paneli | Tamamlandi |
 
 ---
 
-## Siradaki Gorev: 1.11 — Verification Request Sistemi
+## Siradaki Gorev: 1.16 — Premium/Odeme Yonetimi (Admin)
 
 ### Gorev Aciklamasi
-Kullanici ve sunucularin dogrulama basvurusu yapabilecegi, adminlerin bu basvurulari inceleyip onay/red verebilecegi sistem.
-
-### Verification Turleri
-- Verified User — kullanici dogrulama
-- Verified Server — sunucu dogrulama
-- Creator — icerik uretici dogrulama
-- Official — resmi kurum/organizasyon
-- Partner — partner programi (gelecek)
+Admin panelinden premium abonelikleri, odemeleri, iadeleri ve fraud durumlarini yonetebilecek arayuz ve backend servisleri.
 
 ### Yapilacak Alt Isler
 
-**1.11.a — Prisma model ve tipler**
-- VerificationRequest modeli (id, userId, serverId?, type, status, reason, evidence, reviewedById, reviewNotes, reviewedAt, createdAt, updatedAt)
-- VerificationRequestStatus enum (PENDING, APPROVED, DENIED, WITHDRAWN)
-- VerificationRequestType enum (USER, SERVER, CREATOR, OFFICIAL)
-- @vortex/types'a enum ve label eklemeleri
+**1.16.a — Backend service**
+- premium-admin.service.ts (veya admin.service.ts'e ek)
+  - getSubscriptions (filtre: aktif, iptal, basarisiz)
+  - getSubscriptionDetail
+  - getPaymentHistory
+  - getStats (aktif abone, gelir, churn, basarisiz odeme)
+  - cancelSubscription (admin zorunlu iptal)
+  - refundPayment (iade islemi)
+  - flagFraud (fraud isaretleme)
 
-**1.11.b — Backend service**
-- verification-request.service.ts
-  - createRequest (yetki kontrolu, cift basvuru engeli)
-  - reviewRequest (onayla/reddet + badge atama)
-  - withdrawRequest
-  - getRequests (filtre: status, type, sayfali)
-  - getRequestDetail
-  - getStats (pending, approved, denied sayilari)
+**1.16.b — Backend controller**
+- premium-admin.controller.ts (veya admin.controller.ts'e ek endpoint'ler)
+  - GET /admin/premium/subscriptions — liste (filtre, sayfalama)
+  - GET /admin/premium/subscriptions/stats — istatistikler
+  - GET /admin/premium/subscriptions/:id — detay
+  - PATCH /admin/premium/subscriptions/:id/cancel — iptal
+  - POST /admin/premium/refund — iade
+  - POST /admin/premium/flag-fraud — fraud isaretle
+  - MANAGE_BILLING permission gerekli
 
-**1.11.c — Backend controller**
-- verification-request.controller.ts
-  - POST /admin/verification-requests — yeni basvuru
-  - GET /admin/verification-requests — liste (filtre, sayfalama)
-  - GET /admin/verification-requests/stats — istatistikler
-  - GET /admin/verification-requests/:id — detay
-  - PATCH /admin/verification-requests/:id/review — onayla/reddet
-  - PATCH /admin/verification-requests/:id/withdraw — geri cek
-  - MANAGE_USERS permission gerekli
-
-**1.11.d — Frontend servis ve UI**
-- admin.service.ts — yeni verification request metodlari
-- AdminVerificationRequests.tsx
-  - Istatistik kartlari (bekleyen, onaylanan, reddedilen)
-  - Filtreler (tur, durum)
-  - Basvuru tablosu (kullanici/sunucu, tur, durum, tarih, inceleyen)
-  - Detay modali (basvuru bilgileri, kanit, inceleme formu onayla/reddet)
+**1.16.c — Frontend servis ve UI**
+- admin.service.ts — yeni premium admin metodlari
+- AdminPremiumManagement.tsx
+  - Istatistik kartlari (aktif abone, gelir, churn, basarisiz)
+  - Filtreler (durum, plan tipi)
+  - Abonelik tablosu (kullanici, plan, durum, baslangic, bitis)
+  - Detay modali (odeme gecmisi, iade, iptal, fraud isaretle)
   - Sayfalama
-- Route: /admin/verification sayfasi
-- Dashboard'a "Dogrulama" navigasyon linki
+- Route: /admin/premium sayfasi
+- Dashboard'a "Premium" navigasyon linki
 
-**1.11.e — Stabilizasyon ve test**
+**1.16.d — Stabilizasyon ve test**
 - TypeScript hatasi 0
 - Lint hatasi 0
 - Route aciliyor
 - Temel akis calisiyor
 
 ### Dokunulmamasi Gereken Yerler
-- Mevcut admin modulleri (1.1–1.10)
-- Premium/Stripe sistemi
+- Mevcut admin modulleri (1.1–1.15)
 - Frontend auth akisi
-- Mevcut BadgeRow/PremiumBadge (1.12'de genisletilecek)
+- Mevcut Stripe webhook akisi (sadece admin okuma/aksiyon ekleniyor)
 
 ### Bu Gorev Bitince Siradaki
-1.12 — Verification Badge Yonetimi
+1.17 — Dashboard KPI Genisletme
 
 ---
 
-## Kalan Gorevler (1.12–1.19)
+## Kalan Gorevler (1.16–1.19)
 
 | # | Gorev | Durum |
 |---|-------|-------|
-| 1.11 | Verification request sistemi | Siradaki |
-| 1.12 | Verification badge yonetimi | Bekliyor |
-| 1.13 | Social link moderation | Bekliyor |
-| 1.14 | Icerik inceleme kuyrugu | Bekliyor |
-| 1.15 | Guvenlik/abuse paneli | Bekliyor |
-| 1.16 | Premium/odeme yonetimi (admin) | Bekliyor |
+| 1.16 | Premium/odeme yonetimi (admin) | Siradaki |
 | 1.17 | Dashboard KPI genisletme | Bekliyor |
 | 1.18 | Internal notes | Bekliyor |
 | 1.19 | Feature flags / bakim modu | Bekliyor |

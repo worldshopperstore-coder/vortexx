@@ -1,8 +1,8 @@
 # VORTEX — Ana Proje Dokumantasyonu
 
 > **Son Guncelleme:** 26 Mart 2026
-> **Surum:** 0.8.10 (Faz 1 Admin Panel — 1.1–1.10 tamamlandi)
-> **Durum:** Faz 1 (Admin Panel) aktif — 1.11 Verification Request Sistemi sirada
+> **Surum:** 0.9.0 (Faz 1 Admin Panel — 1.1–1.15 tamamlandi)
+> **Durum:** Faz 1 (Admin Panel) aktif — 1.16 Premium/Odeme Yonetimi sirada
 
 ---
 
@@ -246,7 +246,7 @@ Teknik guvenlik, kurumsal kurallar.
 - Faz 6: Bildirim Sistemi
 - Faz 7: Premium Abonelik + Stripe + Premium Kimlik Genislemesi (7.1-7.20)
 
-**Faz 1 (Admin Panel) — AKTIF (1.1–1.10 tamamlandi):**
+**Faz 1 (Admin Panel) — AKTIF (1.1–1.15 tamamlandi):**
 - 1.1 Dashboard
 - 1.2 Kullanici yonetimi
 - 1.3 Sunucu yonetimi + raporlar
@@ -257,8 +257,13 @@ Teknik guvenlik, kurumsal kurallar.
 - 1.8 Moderation actions (warn, mute, timeout, suspend, ban)
 - 1.9 Moderation action history
 - 1.10 Appeal/itiraz sistemi
+- 1.11 Verification request sistemi
+- 1.12 Verification badge yonetimi
+- 1.13 Social link moderation
+- 1.14 Icerik inceleme kuyrugu
+- 1.15 Guvenlik/abuse paneli
 
-**Siradaki:** 1.11 Verification Request Sistemi
+**Siradaki:** 1.16 Premium/Odeme Yonetimi (Admin)
 
 ### Bugfix Gecmisi (26 Mart 2026)
 - tsconfig target ES2017 → ES2020 (BigInt destegi)
