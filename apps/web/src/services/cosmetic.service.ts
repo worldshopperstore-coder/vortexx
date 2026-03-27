@@ -21,8 +21,8 @@ export const cosmeticService = {
     await api.patch('/cosmetics/active', { slot, value });
   },
 
-  async purchaseCosmetic(cosmeticId: string): Promise<IUserEntitlement> {
+  async purchaseCosmetic(cosmeticId: string): Promise<{ url: string }> {
     const { data } = await api.post(`/cosmetics/${cosmeticId}/purchase`);
-    return data as IUserEntitlement;
+    return data as { url: string };
   },
 };

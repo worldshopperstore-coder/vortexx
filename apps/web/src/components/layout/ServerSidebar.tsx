@@ -18,7 +18,7 @@ export function ServerSidebar() {
   const params = useParams<{ serverId?: string }>();
   const activeServerId = params.serverId;
   const user = useAuthStore((s) => s.user);
-  const { setCreateServerModal, toggleSettingsDrawer, isMuted, isDeafened } = useUIStore();
+  const { setCreateServerModal, toggleSettingsDrawer, isMuted, isDeafened, closeMobileOverlays } = useUIStore();
 
   const { data: servers = [] } = useQuery({
     queryKey: ['servers'],
@@ -27,7 +27,13 @@ export function ServerSidebar() {
   });
 
   return (
-    <aside className="flex h-full w-[72px] flex-col items-center bg-surface-900 py-3 gap-2 overflow-y-auto overflow-x-visible scrollbar-thin">
+    <aside
+      onClick={(e) => {
+        // Close mobile overlays when navigating via sidebar links
+        if ((e.target as HTMLElement).closest('a')) closeMobileOverlays();
+      }}
+      className="flex h-full w-[72px] flex-col items-center bg-surface-900 py-3 gap-2 overflow-y-auto overflow-x-visible scrollbar-thin"
+    >
       {/* DM / Home */}
       <Tooltip content="Direct Messages" side="right">
         <Link href="/channels/me" className="group relative">
@@ -89,7 +95,10 @@ export function ServerSidebar() {
       </Tooltip>
 
       <Tooltip content="Discover Servers" side="right">
-        <button className="flex h-12 w-12 items-center justify-center rounded-[50%] bg-surface-700 text-green-400 hover:rounded-[16px] hover:bg-green-500 hover:text-white transition-all duration-200">
+        <button
+          onClick={() => { closeMobileOverlays(); router.push('/explore'); }}
+          className="flex h-12 w-12 items-center justify-center rounded-[50%] bg-surface-700 text-green-400 hover:rounded-[16px] hover:bg-green-500 hover:text-white transition-all duration-200"
+        >
           <Compass size={22} />
         </button>
       </Tooltip>

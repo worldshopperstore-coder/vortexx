@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { PrismaService } from '../prisma/prisma.service';
 import { EntitlementService } from './entitlement.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 @Injectable()
 export class PremiumService {
@@ -16,6 +17,7 @@ export class PremiumService {
     private readonly config: ConfigService,
     @Inject(forwardRef(() => EntitlementService))
     private readonly entitlementService: EntitlementService,
+    private readonly realtimeGateway: RealtimeGateway,
   ) {
     this.stripe = new Stripe(config.get('STRIPE_SECRET_KEY') ?? '', {
       apiVersion: '2024-11-20.acacia' as any,
@@ -101,6 +103,13 @@ export class PremiumService {
 
     const level = totalBoosts >= 14 ? 3 : totalBoosts >= 7 ? 2 : totalBoosts >= 2 ? 1 : 0;
     await this.prisma.server.update({ where: { id: serverId }, data: { boostLevel: level, boostCount: totalBoosts } });
+
+    // Emit boost:new socket event to server members
+    this.realtimeGateway.emitToServer(serverId, 'boost:new', {
+      serverId,
+      userId,
+      boostLevel: level as 0 | 1 | 2 | 3,
+    });
 
     return { boosted: true, count };
   }

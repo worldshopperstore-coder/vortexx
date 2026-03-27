@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Settings, Users, Shield, Ban, Link, Hash } from 'lucide-react';
+import { X, Settings, Users, Shield, Ban, Link, Hash, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/ui.store';
 import { useQuery } from '@tanstack/react-query';
@@ -12,12 +12,15 @@ import { RolesTab } from './RolesTab';
 import { BansTab } from './BansTab';
 import { InviteTab } from './InviteTab';
 import { ChannelsTab } from './ChannelsTab';
+import { ServerBoostTab } from './ServerBoostTab';
 
-type Tab = 'overview' | 'channels' | 'members' | 'roles' | 'bans' | 'invites';
+type Tab = 'overview' | 'channels' | 'members' | 'roles' | 'bans' | 'invites' | 'boosts';
 
 interface ServerDetails {
   id: string;
   name: string;
+  boostCount?: number;
+  boostLevel?: number;
   channels?: { id: string; name: string; type: string; topic: string | null; isNsfw: boolean; slowMode: number; position: number; categoryId: string | null; category: { id: string; name: string } | null }[];
   categories?: { id: string; name: string; position: number }[];
 }
@@ -29,6 +32,7 @@ const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: 'roles', label: 'Roller', icon: <Shield size={16} /> },
   { id: 'bans', label: 'Yasaklar', icon: <Ban size={16} /> },
   { id: 'invites', label: 'Davetler', icon: <Link size={16} /> },
+  { id: 'boosts', label: 'Boost', icon: <Zap size={16} /> },
 ];
 
 export function ServerSettingsModal() {
@@ -64,6 +68,8 @@ export function ServerSettingsModal() {
         return firstTextChannel
           ? <InviteTab serverId={serverId} activeChannelId={firstTextChannel.id} />
           : <p className="text-zinc-400">Bu sunucuda metin kanalı yok.</p>;
+      case 'boosts':
+        return <ServerBoostTab serverId={serverId} boostCount={server?.boostCount ?? 0} boostLevel={server?.boostLevel ?? 0} />;
       default: return null;
     }
   };

@@ -1,9 +1,20 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import Stripe from 'stripe';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class PremiumAdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly stripe: Stripe;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {
+    this.stripe = new Stripe(config.get('STRIPE_SECRET_KEY') ?? '', {
+      apiVersion: '2024-11-20.acacia' as any,
+    });
+  }
 
   async getStats() {
     const now = new Date();
@@ -184,6 +195,15 @@ export class PremiumAdminService {
       throw new BadRequestException('Abonelik zaten iptal edilmiş');
     }
 
+    // Cancel on Stripe
+    try {
+      await this.stripe.subscriptions.cancel(subscription.stripeId, {
+        cancellation_details: { comment: reason ?? `Admin ${adminId} tarafından iptal edildi` },
+      });
+    } catch {
+      // Continue even if Stripe cancel fails — may already be canceled there
+    }
+
     const updated = await this.prisma.subscription.update({
       where: { id: subscriptionId },
       data: {
@@ -213,6 +233,25 @@ export class PremiumAdminService {
 
     if (invoice.status !== 'paid') {
       throw new BadRequestException('Sadece ödenmiş faturalar iade edilebilir');
+    }
+
+    // Create actual Stripe refund
+    try {
+      const stripeInvoice = await this.stripe.invoices.retrieve(invoice.stripeId);
+      if (stripeInvoice.charge) {
+        const chargeId = typeof stripeInvoice.charge === 'string'
+          ? stripeInvoice.charge
+          : stripeInvoice.charge.id;
+        await this.stripe.refunds.create({
+          charge: chargeId,
+          reason: 'requested_by_customer',
+          metadata: { adminId, invoiceId, reason: reason ?? '' },
+        });
+      }
+    } catch (err) {
+      throw new BadRequestException(
+        `Stripe iade işlemi başarısız: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
 
     const updated = await this.prisma.invoice.update({

@@ -8,6 +8,10 @@ interface UIState {
   showSearchPanel: boolean;
   settingsTab: string;
 
+  // Mobile
+  mobileSidebarOpen: boolean;
+  mobileChannelListOpen: boolean;
+
   // Active IDs
   activeServerId: string | null;
   activeChannelId: string | null;
@@ -26,7 +30,7 @@ interface UIState {
   profileModal: string | null;
   nitroModal: boolean;
   cosmeticShopModal: boolean;
-  createChannelModal: { serverId: string; categoryId: string | null } | null;
+  createChannelModal: { serverId: string; categoryId: string | null; initialType?: 'TEXT' | 'VOICE' } | null;
 
   // Actions
   toggleMemberList: () => void;
@@ -45,9 +49,13 @@ interface UIState {
   openCreateServer: () => void;
   openNitroModal: () => void;
   openCosmeticShop: () => void;
-  openCreateChannelModal: (serverId: string, categoryId: string | null) => void;
+  openCreateChannelModal: (serverId: string, categoryId: string | null, initialType?: 'TEXT' | 'VOICE') => void;
   closeCreateChannelModal: () => void;
   setCosmeticShopModal: (open: boolean) => void;
+  // Mobile
+  setMobileSidebar: (open: boolean) => void;
+  setMobileChannelList: (open: boolean) => void;
+  closeMobileOverlays: () => void;
   // Aliases for component compatibility
   setCreateServerModal: (open: boolean) => void;
   setNitroModal: (open: boolean) => void;
@@ -62,6 +70,8 @@ export const useUIStore = create<UIState>((set) => ({
   showPinsPanel: false,
   showSearchPanel: false,
   settingsTab: 'my-account',
+  mobileSidebarOpen: false,
+  mobileChannelListOpen: false,
   activeServerId: null,
   activeChannelId: null,
   typingUsers: {},
@@ -106,12 +116,16 @@ export const useUIStore = create<UIState>((set) => ({
   openEditServerModal: (serverId) => set({ editServerModal: serverId }),
   closeModals: () =>
     set({ profileModal: null, createServerModal: false, editServerModal: null, nitroModal: false, cosmeticShopModal: false, createChannelModal: null }),
-  openCreateChannelModal: (serverId, categoryId) => set({ createChannelModal: { serverId, categoryId } }),
+  openCreateChannelModal: (serverId, categoryId, initialType) =>
+    set({ createChannelModal: { serverId, categoryId, initialType } }),
   closeCreateChannelModal: () => set({ createChannelModal: null }),
   openCreateServer: () => set({ createServerModal: true }),
   openNitroModal: () => set({ nitroModal: true }),
   openCosmeticShop: () => set({ cosmeticShopModal: true }),
   setCosmeticShopModal: (open) => set({ cosmeticShopModal: open }),
+  setMobileSidebar: (open) => set({ mobileSidebarOpen: open, mobileChannelListOpen: false }),
+  setMobileChannelList: (open) => set({ mobileChannelListOpen: open, mobileSidebarOpen: false }),
+  closeMobileOverlays: () => set({ mobileSidebarOpen: false, mobileChannelListOpen: false }),
   setCreateServerModal: (open) => set({ createServerModal: open }),
   setNitroModal: (open) => set({ nitroModal: open }),
   setMuted: (muted) => set({ isMuted: muted }),

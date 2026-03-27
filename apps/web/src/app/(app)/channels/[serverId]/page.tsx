@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api } from '@/services/api';
 import { ChannelList } from '@/components/layout/ChannelList';
+import { MobileHeader } from '@/components/layout/MobileHeader';
 
 export default function ServerPage() {
   const { serverId } = useParams<{ serverId: string }>();
@@ -25,5 +26,17 @@ export default function ServerPage() {
     return () => { cancelled = true; };
   }, [serverId, redirecting]);
 
-  return <ChannelList />;
+  return (
+    <>
+      <div className="hidden md:flex">
+        <ChannelList />
+      </div>
+      <div className="flex-1 flex flex-col md:hidden">
+        <MobileHeader title="Yükleniyor..." showChannelList={false} />
+        <div className="flex-1 flex items-center justify-center bg-surface-700">
+          <div className="animate-pulse text-zinc-400 text-sm">Kanala yönlendiriliyor...</div>
+        </div>
+      </div>
+    </>
+  );
 }

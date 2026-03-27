@@ -149,4 +149,52 @@ async createServer(payload: CreateServerPayload, iconFile?: File) {
   async removeRole(serverId: string, memberId: string, roleId: string) {
     await api.delete(`/servers/${serverId}/members/${memberId}/roles/${roleId}`);
   },
+
+  // ── DISCOVERY ─────────────────────────────────────────────
+  async discoverServers(params?: {
+    search?: string;
+    category?: string;
+    sort?: string;
+    verification?: string;
+    minBoostLevel?: number;
+    minMembers?: number;
+    page?: number;
+    limit?: number;
+  }) {
+    const { data } = await api.get('/servers/discover', { params });
+    return data as {
+      items: DiscoverServerItem[];
+      total: number;
+      page: number;
+      limit: number;
+      hasMore: boolean;
+    };
+  },
+
+  async getDiscoverCategories() {
+    const { data } = await api.get('/servers/discover/categories');
+    return data as Array<{ id: string; name: string }>;
+  },
+
+  async joinDiscoveredServer(serverId: string) {
+    const { data } = await api.post(`/servers/discover/${serverId}/join`);
+    return data as { joined?: boolean; alreadyMember?: boolean; server: { id: string; name: string } };
+  },
 };
+
+export interface DiscoverServerItem {
+  id: string;
+  name: string;
+  description: string | null;
+  iconKey: string | null;
+  bannerKey: string | null;
+  splashKey: string | null;
+  category: string | null;
+  tags: string[];
+  boostLevel: number;
+  boostCount: number;
+  verificationStatus: string;
+  memberCount: number;
+  createdAt: string;
+  isMember: boolean;
+}

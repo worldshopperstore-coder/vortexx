@@ -41,7 +41,13 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         status = HttpStatus.NOT_FOUND;
         message = 'Kayıt bulunamadı';
         error = 'NotFound';
+      } else if (exception.code === 'P2022') {
+        status = HttpStatus.INTERNAL_SERVER_ERROR;
+        message = 'Veritabanı şeması güncel değil';
+        error = 'DatabaseSchemaMismatch';
       }
+
+      this.logger.error(`Prisma error ${exception.code}: ${exception.message}`);
     } else if (exception instanceof Error) {
       this.logger.error(exception.message, exception.stack);
     }

@@ -1,4 +1,4 @@
-import { IsEmail, IsString, IsOptional, Length } from 'class-validator';
+import { IsEmail, IsString, IsOptional, Length, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class LoginDto {
@@ -8,6 +8,7 @@ export class LoginDto {
 
   @ApiProperty({ example: 'SecurePass123!' })
   @IsString()
+  @MaxLength(128, { message: 'Şifre en fazla 128 karakter olabilir' })
   password: string;
 
   @ApiPropertyOptional({ example: '123456', description: '2FA TOTP kodu' })

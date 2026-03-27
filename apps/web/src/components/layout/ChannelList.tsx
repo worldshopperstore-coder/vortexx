@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronDown, Plus, Hash, Lock, Settings } from 'lucide-react';
+import { ChevronDown, Plus, Hash, Lock, Settings, Volume2 } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -136,15 +136,26 @@ export function ChannelList() {
       {/* Server header */}
       <div className="flex h-12 items-center justify-between border-b border-surface-700 px-4 hover:bg-surface-700 transition-colors">
         <span className="font-semibold text-white truncate cursor-default">{server.name}</span>
-        <ServerVerificationBadge status={server.verificationStatus} size={14} />
-        <Tooltip content="Sunucu Ayarları" side="bottom">
-          <button
-            onClick={() => openEditServerModal(serverId)}
-            className="rounded p-1 text-zinc-400 hover:text-white transition-colors"
-          >
-            <Settings size={16} />
-          </button>
-        </Tooltip>
+        <div className="flex items-center gap-2">
+          <ServerVerificationBadge status={server.verificationStatus} size={14} />
+          <Tooltip content="Oda Kur" side="bottom">
+            <button
+              onClick={() => openCreateChannelModal(serverId, null, 'VOICE')}
+              className="inline-flex items-center gap-1 rounded-md border border-brand-500/40 bg-brand-500/15 px-2 py-1 text-xs font-semibold text-brand-300 hover:bg-brand-500/25 hover:text-brand-200 transition-colors"
+            >
+              <Volume2 size={12} />
+              Oda Kur
+            </button>
+          </Tooltip>
+          <Tooltip content="Sunucu Ayarları" side="bottom">
+            <button
+              onClick={() => openEditServerModal(serverId)}
+              className="rounded p-1 text-zinc-400 hover:text-white transition-colors"
+            >
+              <Settings size={16} />
+            </button>
+          </Tooltip>
+        </div>
       </div>
 
       {/* Channels */}
@@ -165,10 +176,10 @@ export function ChannelList() {
               />
               {cat.name}
               <span className="ml-auto">
-                <Tooltip content="Create Channel" side="top">
+                <Tooltip content="Kanal Oluştur" side="top">
                   <Plus
                     size={14}
-                    className="opacity-0 hover:opacity-100 transition-opacity"
+                    className="opacity-70 hover:opacity-100 transition-opacity"
                     onClick={(e) => {
                       e.stopPropagation();
                       openCreateChannelModal(serverId, cat.id);

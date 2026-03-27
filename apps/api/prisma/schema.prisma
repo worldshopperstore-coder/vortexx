@@ -242,6 +242,8 @@ model Server {
   boostLevel     Int      @default(0)
   vanityUrl      String?  @unique
   isDiscoverable Boolean  @default(false)
+  category       String?  // GAMING | MUSIC | EDUCATION | SCIENCE | ENTERTAINMENT | COMMUNITY | OTHER
+  tags           String[] @default([])
   verificationStatus String @default("NONE") // NONE | VERIFIED | OFFICIAL | CREATOR
   systemChannelId String?
   createdAt      DateTime @default(now())

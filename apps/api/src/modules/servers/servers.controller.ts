@@ -6,7 +6,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiCookieAuth } from '@nestjs/swagger';
 import { ServersService } from './servers.service';
 import {
-  CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateInviteDto, CreateChannelDto, UpdateChannelDto, CreateCategoryDto, UpdateCategoryDto,
+  CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateInviteDto, CreateChannelDto, UpdateChannelDto, CreateCategoryDto, UpdateCategoryDto, DiscoverServersDto,
 } from './dto/server.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -23,6 +23,26 @@ export class ServersController {
   @ApiOperation({ summary: 'Yeni sunucu oluştur' })
   create(@CurrentUser() user: any, @Body() dto: CreateServerDto) {
     return this.serversService.createServer(user.id, dto);
+  }
+
+  // ── DISCOVERY ────────────────────────────────────────────
+  @Get('discover')
+  @ApiOperation({ summary: 'Keşfedilebilir sunucuları listele' })
+  discoverServers(@CurrentUser() user: any, @Query() dto: DiscoverServersDto) {
+    return this.serversService.discoverServers(dto, user.id);
+  }
+
+  @Get('discover/categories')
+  @ApiOperation({ summary: 'Keşif kategori listesi' })
+  getDiscoverCategories() {
+    return this.serversService.getDiscoverCategories();
+  }
+
+  @Post('discover/:serverId/join')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Keşfedilen sunucuya katıl' })
+  joinDiscoveredServer(@Param('serverId') serverId: string, @CurrentUser() user: any) {
+    return this.serversService.joinDiscoveredServer(serverId, user.id);
   }
 
   @Get('@me')

@@ -65,15 +65,31 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       let userId: string;
       let sessionId: string | undefined;
 
-      // Try legacy JWT first
+      // Try our JWT auth first (JWT_ACCESS_SECRET)
+      let verified = false;
       try {
         const payload = this.jwt.verify<{ sub: string; sessionId: string }>(token, {
-          secret: this.config.get('JWT_SECRET'),
+          secret: this.config.get('JWT_ACCESS_SECRET'),
         });
         userId = payload.sub;
         sessionId = payload.sessionId;
-      } catch {
-        // Fallback to Supabase token
+        verified = true;
+      } catch { /* fall through */ }
+
+      // Fallback: try legacy secret
+      if (!verified) {
+        try {
+          const payload = this.jwt.verify<{ sub: string; sessionId: string }>(token, {
+            secret: this.config.get('JWT_SECRET'),
+          });
+          userId = payload.sub;
+          sessionId = payload.sessionId;
+          verified = true;
+        } catch { /* fall through */ }
+      }
+
+      // Fallback: Supabase token
+      if (!verified) {
         const supabaseUser = await this.supabaseService.verifyToken(token);
         if (!supabaseUser?.email) throw new WsException('Geçersiz token');
 

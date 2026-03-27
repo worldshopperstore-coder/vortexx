@@ -49,9 +49,10 @@ export function CosmeticDetailModal({ item, onClose }: CosmeticDetailModalProps)
     if (owned || purchasing) return;
     setPurchasing(true);
     try {
-      const entitlement = await cosmeticService.purchaseCosmetic(item.id);
-      addEntitlement(entitlement);
-      toast.success(`${item.name} satın alındı!`);
+      const result = await cosmeticService.purchaseCosmetic(item.id);
+      if (result?.url) {
+        window.location.href = result.url;
+      }
     } catch {
       toast.error('Satın alma başarısız oldu');
     } finally {

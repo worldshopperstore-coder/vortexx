@@ -1,5 +1,6 @@
-import { IsString, IsOptional, MaxLength, IsUrl, IsBoolean, IsInt, Min, Max } from 'class-validator';
+import { IsString, IsOptional, MaxLength, IsUrl, IsBoolean, IsInt, Min, Max, IsArray, IsIn } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 export class CreateServerDto {
   @ApiProperty({ example: 'Vortex Türkiye' })
   @IsString()
@@ -36,6 +37,23 @@ export class UpdateServerDto {
   @IsString()
   @MaxLength(10)
   vanityUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isDiscoverable?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @IsIn(['GAMING', 'MUSIC', 'EDUCATION', 'SCIENCE', 'ENTERTAINMENT', 'COMMUNITY', 'OTHER'])
+  category?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  tags?: string[];
 }
 
 export class CreateRoleDto {
@@ -204,4 +222,61 @@ export class UpdateCategoryDto {
   @IsOptional()
   @IsInt()
   position?: number;
+}
+
+// ── DISCOVERY ─────────────────────────────────────────────
+export class DiscoverServersDto {
+  @ApiPropertyOptional({ description: 'Search by name or description' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by category' })
+  @IsOptional()
+  @IsString()
+  @IsIn(['GAMING', 'MUSIC', 'EDUCATION', 'SCIENCE', 'ENTERTAINMENT', 'COMMUNITY', 'OTHER'])
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Sort: popular | newest | members', default: 'popular' })
+  @IsOptional()
+  @IsString()
+  @IsIn(['popular', 'newest', 'members'])
+  sort?: string;
+
+  @ApiPropertyOptional({ description: 'Min verification: NONE | VERIFIED | OFFICIAL | CREATOR' })
+  @IsOptional()
+  @IsString()
+  @IsIn(['NONE', 'VERIFIED', 'OFFICIAL', 'CREATOR'])
+  verification?: string;
+
+  @ApiPropertyOptional({ description: 'Minimum boost level (0-3)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(3)
+  minBoostLevel?: number;
+
+  @ApiPropertyOptional({ description: 'Minimum member count' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  minMembers?: number;
+
+  @ApiPropertyOptional({ description: 'Page number (1-based)', default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ description: 'Items per page', default: 24 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }

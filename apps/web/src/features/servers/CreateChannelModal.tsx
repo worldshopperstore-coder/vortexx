@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Hash, Volume2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/ui.store';
@@ -23,7 +23,11 @@ export function CreateChannelModal() {
 
   if (!createChannelModal) return null;
 
-  const { serverId, categoryId } = createChannelModal;
+  const { serverId, categoryId, initialType } = createChannelModal;
+
+  useEffect(() => {
+    setType(initialType ?? 'TEXT');
+  }, [initialType, createChannelModal]);
 
   const handleCreate = async () => {
     const trimmed = name.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\u00C0-\u024F\u0400-\u04FF\u4e00-\u9fff-]/g, '');

@@ -54,7 +54,7 @@ export default function RegisterPage() {
       await authService.register({ email: data.email, username: data.username, displayName: data.displayName, password: data.password });
       setDone(true);
     } catch (err: any) {
-      toast.error(err.response?.data?.message ?? err.message ?? 'Kayıt yapılamadı');
+      toast.error(err?.message ?? 'Kayıt yapılamadı');
     }
   };
 

@@ -57,7 +57,25 @@ export class MessagesService {
     // Upload attachments if any
     const uploadedAttachments: Array<{ storageKey: string; filename: string; size: number; contentType: string }> = [];
     if (files?.length) {
+      // Determine max file size from server boost level and user premium tier
+      let maxFileSize = 8 * 1024 * 1024; // 8MB default
+      if (channel.serverId) {
+        const server = await this.prisma.server.findUnique({
+          where: { id: channel.serverId },
+          select: { boostLevel: true },
+        });
+        const boostLevels: Record<number, number> = { 0: 8 * 1024 * 1024, 1: 8 * 1024 * 1024, 2: 50 * 1024 * 1024, 3: 100 * 1024 * 1024 };
+        maxFileSize = Math.max(maxFileSize, boostLevels[server?.boostLevel ?? 0] ?? maxFileSize);
+      }
+      // Also check user premium tier
+      const user = await this.prisma.user.findUnique({ where: { id: authorId }, select: { premiumTier: true } });
+      const tierLimits: Record<string, number> = { NONE: 8 * 1024 * 1024, VORTEX_PLUS: 50 * 1024 * 1024, VORTEX_ULTRA: 500 * 1024 * 1024 };
+      maxFileSize = Math.max(maxFileSize, tierLimits[user?.premiumTier ?? 'NONE'] ?? maxFileSize);
+
       for (const file of files.slice(0, 10)) {
+        if (file.size > maxFileSize) {
+          throw new BadRequestException(`Dosya boyutu sınırı: ${Math.round(maxFileSize / 1024 / 1024)}MB`);
+        }
         const result = await this.storage.uploadMessageAttachment(channelId, file);
         uploadedAttachments.push({
           storageKey: result.key,

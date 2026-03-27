@@ -2,17 +2,22 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useAuthStore } from '@/stores/auth.store';
 import { ServerSidebar } from '@/components/layout/ServerSidebar';
+import { MobileDrawer } from '@/components/layout/MobileDrawer';
 import { socketService } from '@/services/socket.service';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-import { SettingsDrawer } from '@/features/settings/SettingsDrawer';
-import { UserProfileModal } from '@/features/profile/UserProfileModal';
-import { ServerSettingsModal } from '@/features/servers/settings/ServerSettingsModal';
-import { CosmeticShopModal } from '@/features/shop/CosmeticShopModal';
-import { CreateServerModal } from '@/features/servers/CreateServerModal';
-import { CreateChannelModal } from '@/features/servers/CreateChannelModal';
+import { useUIStore } from '@/stores/ui.store';
+
+// Lazy-load heavy modals
+const SettingsDrawer = dynamic(() => import('@/features/settings/SettingsDrawer').then((m) => ({ default: m.SettingsDrawer })), { ssr: false });
+const UserProfileModal = dynamic(() => import('@/features/profile/UserProfileModal').then((m) => ({ default: m.UserProfileModal })), { ssr: false });
+const ServerSettingsModal = dynamic(() => import('@/features/servers/settings/ServerSettingsModal').then((m) => ({ default: m.ServerSettingsModal })), { ssr: false });
+const CosmeticShopModal = dynamic(() => import('@/features/shop/CosmeticShopModal').then((m) => ({ default: m.CosmeticShopModal })), { ssr: false });
+const CreateServerModal = dynamic(() => import('@/features/servers/CreateServerModal').then((m) => ({ default: m.CreateServerModal })), { ssr: false });
+const CreateChannelModal = dynamic(() => import('@/features/servers/CreateChannelModal').then((m) => ({ default: m.CreateChannelModal })), { ssr: false });
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -61,10 +66,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex h-screen overflow-hidden">
-        {/* Server sidebar (72px) */}
-        <ServerSidebar />
+        {/* Server sidebar — hidden on mobile, visible on md+ */}
+        <div className="hidden md:flex">
+          <ServerSidebar />
+        </div>
+
+        {/* Mobile: server sidebar drawer */}
+        <MobileServerDrawer />
+
         {/* Rest of the app */}
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
           {children}
         </div>
       </div>
@@ -76,5 +87,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <CreateServerModal />
       <CreateChannelModal />
     </QueryClientProvider>
+  );
+}
+
+function MobileServerDrawer() {
+  const { mobileSidebarOpen, setMobileSidebar } = useUIStore();
+
+  return (
+    <MobileDrawer open={mobileSidebarOpen} onClose={() => setMobileSidebar(false)} side="left" width="w-[72px]">
+      <ServerSidebar />
+    </MobileDrawer>
   );
 }

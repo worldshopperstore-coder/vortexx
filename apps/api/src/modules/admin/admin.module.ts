@@ -21,14 +21,16 @@ import { AbuseController } from './abuse.controller';
 import { AbuseService } from './abuse.service';
 import { PremiumAdminController } from './premium-admin.controller';
 import { PremiumAdminService } from './premium-admin.service';
+import { CosmeticAdminController } from './cosmetic-admin.controller';
+import { CosmeticAdminService } from './cosmetic-admin.service';
 import { InternalNoteController } from './internal-note.controller';
 import { InternalNoteService } from './internal-note.service';
 import { FeatureFlagController } from './feature-flag.controller';
 import { FeatureFlagService } from './feature-flag.service';
 
 @Module({
-  controllers: [AdminController, AuditLogController, ContentModerationController, ReportQueueController, ModerationActionController, AppealController, VerificationRequestController, LinkModerationController, ContentReviewController, AbuseController, PremiumAdminController, InternalNoteController, FeatureFlagController],
-  providers: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService, PremiumAdminService, InternalNoteService, FeatureFlagService],
-  exports: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService, PremiumAdminService, InternalNoteService, FeatureFlagService],
+  controllers: [AdminController, AuditLogController, ContentModerationController, ReportQueueController, ModerationActionController, AppealController, VerificationRequestController, LinkModerationController, ContentReviewController, AbuseController, PremiumAdminController, CosmeticAdminController, InternalNoteController, FeatureFlagController],
+  providers: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService, PremiumAdminService, CosmeticAdminService, InternalNoteService, FeatureFlagService],
+  exports: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService, PremiumAdminService, CosmeticAdminService, InternalNoteService, FeatureFlagService],
 })
 export class AdminModule {}

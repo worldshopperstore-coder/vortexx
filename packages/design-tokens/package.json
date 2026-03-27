@@ -1,0 +1,10 @@
+{
+  "name": "@vortex/design-tokens",
+  "version": "0.1.0",
+  "description": "Vortex design tokens — colors, spacing, animations, z-index",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

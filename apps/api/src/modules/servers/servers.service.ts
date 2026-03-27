@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
-import { CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateChannelDto, UpdateChannelDto, CreateInviteDto, CreateCategoryDto, UpdateCategoryDto } from './dto/server.dto';
+import { CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateChannelDto, UpdateChannelDto, CreateInviteDto, CreateCategoryDto, UpdateCategoryDto, DiscoverServersDto } from './dto/server.dto';
 import { ChannelType } from '../../common/constants/types';
 import { randomBytes } from 'crypto';
 
@@ -445,6 +445,150 @@ export class ServersService {
 
     await this.prisma.serverMember.delete({ where: { userId_serverId: { userId, serverId } } });
     return { message: 'Sunucudan ayrıldınız' };
+  }
+
+  // ── DISCOVERY ────────────────────────────────────────────
+  private static readonly VERIFICATION_RANK: Record<string, number> = {
+    NONE: 0, VERIFIED: 1, OFFICIAL: 2, CREATOR: 3,
+  };
+
+  private static readonly SERVER_CATEGORIES = [
+    'GAMING', 'MUSIC', 'EDUCATION', 'SCIENCE', 'ENTERTAINMENT', 'COMMUNITY', 'OTHER',
+  ] as const;
+
+  async discoverServers(dto: DiscoverServersDto, userId?: string) {
+    const page = dto.page ?? 1;
+    const limit = dto.limit ?? 24;
+    const skip = (page - 1) * limit;
+
+    // Build where clause
+    const where: any = { isDiscoverable: true };
+
+    if (dto.search) {
+      where.OR = [
+        { name: { contains: dto.search, mode: 'insensitive' } },
+        { description: { contains: dto.search, mode: 'insensitive' } },
+      ];
+    }
+
+    if (dto.category) {
+      where.category = dto.category;
+    }
+
+    // Trust filters
+    if (dto.verification && dto.verification !== 'NONE') {
+      const minRank = ServersService.VERIFICATION_RANK[dto.verification] ?? 0;
+      const allowedStatuses = Object.entries(ServersService.VERIFICATION_RANK)
+        .filter(([, rank]) => rank >= minRank)
+        .map(([status]) => status);
+      where.verificationStatus = { in: allowedStatuses };
+    }
+
+    if (dto.minBoostLevel !== undefined && dto.minBoostLevel > 0) {
+      where.boostLevel = { gte: dto.minBoostLevel };
+    }
+
+    // For minMembers, we use a having-like filter after query (Prisma limitation with _count)
+    // We'll handle it via a raw filter approach — first get all, then server-filter for member count
+    // OR we can use a two-step approach. For efficiency, let's use orderBy with _count.
+
+    // Build orderBy
+    let orderBy: any;
+    switch (dto.sort) {
+      case 'newest':
+        orderBy = { createdAt: 'desc' };
+        break;
+      case 'members':
+        orderBy = { members: { _count: 'desc' } };
+        break;
+      case 'popular':
+      default:
+        // Popular = combination of boost level + member count (approximated by boostLevel desc, then member count)
+        orderBy = [{ boostLevel: 'desc' }, { members: { _count: 'desc' } }];
+        break;
+    }
+
+    const [servers, total] = await Promise.all([
+      this.prisma.server.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          iconKey: true,
+          bannerKey: true,
+          splashKey: true,
+          category: true,
+          tags: true,
+          boostLevel: true,
+          boostCount: true,
+          verificationStatus: true,
+          createdAt: true,
+          _count: { select: { members: true } },
+        },
+        orderBy,
+        skip,
+        take: limit + 1, // fetch one extra to determine hasMore
+      }),
+      this.prisma.server.count({ where }),
+    ]);
+
+    // Apply minMembers filter if specified (post-query)
+    let filtered = servers;
+    if (dto.minMembers && dto.minMembers > 0) {
+      filtered = servers.filter((s) => s._count.members >= dto.minMembers!);
+    }
+
+    // Check if user is already a member of these servers
+    let memberSet = new Set<string>();
+    if (userId) {
+      const memberships = await this.prisma.serverMember.findMany({
+        where: { userId, serverId: { in: filtered.map((s) => s.id) } },
+        select: { serverId: true },
+      });
+      memberSet = new Set(memberships.map((m) => m.serverId));
+    }
+
+    const hasMore = filtered.length > limit;
+    const items = filtered.slice(0, limit).map((s) => ({
+      ...s,
+      memberCount: s._count.members,
+      _count: undefined,
+      isMember: memberSet.has(s.id),
+    }));
+
+    return {
+      items,
+      total,
+      page,
+      limit,
+      hasMore,
+    };
+  }
+
+  getDiscoverCategories() {
+    return ServersService.SERVER_CATEGORIES.map((cat) => ({
+      id: cat,
+      name: cat.charAt(0) + cat.slice(1).toLowerCase(),
+    }));
+  }
+
+  async joinDiscoveredServer(serverId: string, userId: string) {
+    const server = await this.prisma.server.findUnique({ where: { id: serverId } });
+    if (!server) throw new NotFoundException('Sunucu bulunamadı');
+    if (!server.isDiscoverable) throw new ForbiddenException('Bu sunucu keşfedilebilir değil');
+
+    // Check ban
+    const ban = await this.prisma.userBan.findFirst({ where: { serverId, userId } });
+    if (ban) throw new ForbiddenException('Bu sunucudan yasaklandınız');
+
+    const existing = await this.prisma.serverMember.findUnique({
+      where: { userId_serverId: { userId, serverId } },
+    });
+    if (existing) return { alreadyMember: true, server: { id: server.id, name: server.name } };
+
+    await this.prisma.serverMember.create({ data: { serverId, userId } });
+    return { joined: true, server: { id: server.id, name: server.name } };
   }
 
   // ── PRIVATE HELPERS ──────────────────────────────────────

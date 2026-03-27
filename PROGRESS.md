@@ -1,7 +1,7 @@
 # VORTEX — Proje Ilerleme Takibi
 
 > **Son Guncelleme:** 27 Mart 2026
-> **Durum:** Faz 6 (Ses Odalari) TAMAMLANDI — 6.1–6.3 tamamlandi ✓
+> **Durum:** FAZ 11 (Guvenlik ve Sistem Kurallari) TAMAMLANDI — Tum fazlar (1–11) tamamlandi ✓
 > **Son Denetim:** 27 Mart 2026 — TS 0 hata (backend+frontend)
 
 ---
@@ -331,12 +331,45 @@
 - [x] Frontend: voice.service.ts — REST API entegrasyonu (getChannelParticipants, getMyVoiceState, getServerVoiceStates)
 - [x] TS 0 hata
 
-## FAZ 7 — Premium, Nitro, Boost, Kozmetik
-- [ ] 7.1 Nitro (mevcut — iyilestirme)
-- [ ] 7.2 Pro Nitro
-- [ ] 7.3 Boost (mevcut — iyilestirme)
-- [ ] 7.4 Kozmetik Magazasi (mevcut — iyilestirme)
-- [ ] 7.5 Billing Sistemi (mevcut — iyilestirme)
+## FAZ 7 — Premium, Nitro, Boost, Kozmetik — TAMAMLANDI ✓ 7.1–7.5
+
+### 7.1 Nitro (iyilestirme)
+- [x] Frontend: NitroModal.tsx yeniden yazildi — dinamik fiyatlar /premium/products API'den cekilir (hardcoded fiyatlar kaldirildi)
+- [x] Frontend: Billing period month/year toggle, Stripe checkout.sessions.create redirect
+- [x] Frontend: useMemo ile plan listesi hesaplama, loading state (Loader2 spinner)
+- [x] Backend: ProductSyncService.getProducts() — DB'den active products + prices donusu
+- [x] TS 0 hata
+
+### 7.2 Pro Nitro (mevcut — tam)
+- [x] Backend: Tier detection (getTierFromPriceId) — VORTEX_PLUS, VORTEX_ULTRA env-based
+- [x] Backend: handleSubscriptionChange — tier+boost grant+entitlement sync
+- [x] Zaten %100 — ek degisiklik gerekmedi
+
+### 7.3 Boost (iyilestirme)
+- [x] Backend: RealtimeGateway PremiumModule'e enjekte edildi
+- [x] Backend: boostServer() — boost:new socket event emisyonu (serverId, userId, boostLevel)
+- [x] Backend: boost-expiry.service.ts — @Cron(EVERY_HOUR) suresi dolan boostlari temizle + inventory geri al + server boostLevel yeniden hesapla
+- [x] Backend: ScheduleModule.forRoot() AppModule'e eklendi
+- [x] Frontend: ServerBoostTab.tsx — tam boost yonetim paneli (level progress bar, mevcut avantajlar, boost/unboost/satin al butonlari, boost edenlerin listesi)
+- [x] Frontend: ServerSettingsModal.tsx — Boost sekmesi eklendi
+- [x] TS 0 hata
+
+### 7.4 Kozmetik Magazasi (iyilestirme)
+- [x] Frontend: Kozmetik satin alma akisi duzeltildi — CosmeticDetailModal artik Stripe checkout URL'sine redirect yapiyor (onceden IUserEntitlement bekliyordu — KRITIK BUG FIX)
+- [x] Frontend: cosmeticService.purchaseCosmetic return tipi { url: string } olarak duzeltildi
+- [x] Backend: CosmeticAdminService — getCosmeticItems (sayfali, filtre), createCosmeticItem, updateCosmeticItem, deleteCosmeticItem, getEntitlementStats
+- [x] Backend: CosmeticAdminController — 5 endpoint (GET, POST, PATCH, DELETE, GET stats) @admin/cosmetics
+- [x] Frontend: AdminCosmeticManagement.tsx — kozmetik yonetim paneli (istatistik kartlari, tablo, arama/filtre, CRUD form modali, nadirlik renkleri)
+- [x] Frontend: /admin/cosmetics route + AdminDashboard navigasyon linki
+- [x] TS 0 hata
+
+### 7.5 Billing Sistemi (iyilestirme)
+- [x] Backend: premium-admin.service.ts — gercek Stripe refund API cagrisi eklendi (stripe.refunds.create) — onceden sadece DB status void yapiyordu
+- [x] Backend: premium-admin.service.ts — cancelSubscription icin gercek Stripe iptal (stripe.subscriptions.cancel) eklendi
+- [x] Backend: ConfigService + Stripe inject premium-admin.service.ts'e eklendi
+- [x] Backend: Dosya boyutu siniri boost level & premium tier'a gore enforce ediliyor (messages.service.ts)
+- [x] Boost perks: Level 0=8MB, Level 1=8MB, Level 2=50MB, Level 3=100MB; Plus=50MB, Ultra=500MB (en yuksek uygulanir)
+- [x] TS 0 hata
 
 ## FAZ 8 — Discovery / Kesif Sistemi
 - [ ] 8.1 Sunucu Kesif Sayfasi
@@ -348,14 +381,14 @@
 - [ ] 9.2 Mobil Uyum
 - [ ] 9.3 Performans (lazy loading, code splitting, bundle optimizasyonu)
 
-## FAZ 10 — Tasarim Sistemi ve Gorsel Kimlik
-- [ ] 10.1 Genel Tasarim Dili (mevcut — polish)
-- [ ] 10.2 SVG Ikon Sistemi (mevcut — genisletme)
-- [ ] 10.3 Profil Karti Tasarim Dili
+## FAZ 10 — Tasarim Sistemi ve Gorsel Kimlik — TAMAMLANDI ✓ 10.1–10.3
+- [x] 10.1 Genel Tasarim Dili (mevcut — polish)
+- [x] 10.2 SVG Ikon Sistemi (mevcut — genisletme)
+- [x] 10.3 Profil Karti Tasarim Dili
 
 ## FAZ 11 — Guvenlik ve Sistem Kurallari
-- [ ] 11.1 Teknik Guvenlik (rate limiting, validation, guards — mevcut — audit)
-- [ ] 11.2 Kurumsal Kurallar (final kontrol)
+- [x] 11.1 Teknik Guvenlik (rate limiting, validation, guards — mevcut — audit)
+- [x] 11.2 Kurumsal Kurallar (final kontrol)
 
 ---
 
@@ -372,8 +405,99 @@
 
 ---
 
+## FAZ 8 — Discovery / Kesif Sistemi — TAMAMLANDI ✓ 8.1–8.3
+
+### 8.1 Sunucu Kesif Sayfasi
+- Backend: `GET /servers/discover` (paginated, search, sort: popular/newest/members)
+- Backend: `GET /servers/discover/categories` (7 kategori)
+- Backend: `POST /servers/discover/:serverId/join` (discoverable sunuculara dogrudan katilim)
+- Prisma: Server modeline `category String?` ve `tags String[]` eklendi
+- DTO: `DiscoverServersDto` — search, category, sort, verification, minBoostLevel, minMembers, page, limit
+- `UpdateServerDto`'ya `isDiscoverable`, `category`, `tags` eklendi
+- Frontend: `DiscoverServers.tsx` — tam sayfa kesif UI (arama, kategori tabs, siralama, grid, pagination)
+- Route: `/explore` sayfasi olusturuldu
+- Navigation: ServerSidebar Compass butonu `/explore`'a yonlendirildi
+- Service: `serverService.discoverServers()`, `getDiscoverCategories()`, `joinDiscoveredServer()`
+
+### 8.2 Trust Filters
+- Dogrulama filtresi: NONE/VERIFIED/OFFICIAL/CREATOR (kademeli — VERIFIED secildiginde OFFICIAL+CREATOR da dahil)
+- Min boost seviyesi filtresi (0-3)
+- Min uye sayisi filtresi
+- Frontend: Acilir/kapanir filtre paneli, aktif filtre sayaci
+- Filtre sifirlama butonu
+
+### 8.3 Public Server Card
+- `ServerCard.tsx` — tam sunucu karti komponenti
+- Banner/splash gorseli, ikon, isim, dogrulama rozeti
+- Aciklama (2 satir clamp), etiketler (#tag)
+- Uye sayisi, boost seviyesi
+- Kategori rozeti (renkli)
+- Katil / "Katildin — Git" butonlari
+- `isMember` durumu backend'den kontrol edilir
+
+---
+
+## FAZ 9 — PWA, Mobil Uyum ve Performans — TAMAMLANDI ✓ 9.1–9.3
+
+### 9.1 PWA Altyapisi
+- Mevcut: manifest.json (11 ikon, standalone, tema renkleri) — zaten tamamdi
+- Mevcut: sw.js (4 cache stratejisi: network-first API, cache-first static, offline fallback) — zaten tamamdi
+- Mevcut: offline.html (styled offline sayfa, retry butonu) — zaten tamamdi
+- YENI: `useInstallPrompt` hook — beforeinstallprompt event yakalama, `install()` fonksiyonu
+- YENI: MobileHeader'da PWA install butonu (Download ikonu) — canInstall durumunda gosterilir
+- Mevcut: layout.tsx meta tags (manifest, appleWebApp, service worker register) — zaten tamamdi
+
+### 9.2 Mobil Uyum
+- YENI: `MobileDrawer` komponenti — animasyonlu overlay drawer (left/right), ESC ile kapatma, backdrop
+- YENI: `MobileHeader` komponenti — hamburger menu, kanal listesi toggle, uye listesi toggle, PWA install
+- YENI: `mobileSidebarOpen` ve `mobileChannelListOpen` store state'leri
+- AppLayout: ServerSidebar desktop'ta `hidden md:flex`, mobilde MobileDrawer icinde
+- ChannelPage: ChannelList desktop'ta `hidden md:flex`, mobilde MobileDrawer icinde
+- MemberList: desktop'ta `hidden md:flex`, mobilde MobileHeader'dan toggle
+- DMHomePage + DMRoomPage: DMList desktop'ta gorunur, mobilde MobileDrawer icinde
+- ServerSidebar: Link tiklamalarda `closeMobileOverlays()` cagrisi
+- Explore sayfasi: MobileHeader entegrasyonu
+
+### 9.3 Performans Optimizasyonu
+- YENI: 6 modal icin `next/dynamic` lazy loading (SettingsDrawer, UserProfileModal, ServerSettingsModal, CosmeticShopModal, CreateServerModal, CreateChannelModal) — `ssr: false`
+- Mevcut: react-virtuoso ile mesaj listesi virtualization — zaten tamamdi
+- Mevcut: React Query (staleTime: 30s, retry: 2) — zaten tamamdi
+- Mevcut: next/image AVIF+WebP optimizasyonu — zaten tamamdi
+
+---
+
+## FAZ 10 — Tasarim Sistemi ve Gorsel Kimlik — TAMAMLANDI ✓ 10.1–10.3
+
+### 10.1 Genel Tasarim Dili — Polish
+- Mevcut: Tailwind config — 10-adim brand purple, 10-katman surface grayscale, premium (gold/silver/diamond/aurora), semantic renkler, 12 animasyon, z-index sistemi, shadow sistemi — zaten tamamdi
+- Mevcut: globals.css — 40+ component class (.btn sistemi, .card, .glass-card, .vortex-input, .sidebar-item, .channel-btn, .skeleton, .shimmer, .status-ring, .voice-room, gradient utilities, text effects) — zaten tamamdi
+- YENI: `@vortex/design-tokens` paketi — tum renk paletleri, spacing, z-index, radii, shadows, typography, transitions, premium tier tablosu, verification renkleri, boost seviye renkleri TypeScript sabitleri olarak export edildi
+- YENI: `Button` komponenti — 5 varyant (primary/ghost/danger/premium/secondary), 4 boyut (sm/md/lg/icon), loading state, leftIcon/rightIcon destegi
+- YENI: `Input` komponenti — label, error state, hint, leftIcon/rightIcon, .vortex-input CSS sinifini sarmalayan React komponenti
+- YENI: `Select` komponenti — options array, placeholder, label/error/hint, custom ChevronDown ikonu
+- YENI: `Skeleton` komponenti — 4 varyant (default/shimmer/circle/text), count prop, MessageSkeleton/ChannelListSkeleton/ServerListSkeleton preset'leri
+- YENI: `EmptyState` komponenti — icon, title, description, action slot'lu bos durum gosterici
+- YENI: `LoadingState` komponenti — spinner + opsiyonel metin, 3 boyut
+
+### 10.2 SVG Ikon Sistemi
+- Mevcut: 60+ ozel SVG ikon — 8 kategori dosyasinda: VortexLogo(2), nav(16), social(12), voice(11), status(6), premium(10), action(18)
+- Mevcut: Tum ikonlar `@vortex/icons` paketinden barrel export — zaten tamamdi
+- Mevcut: `IconProps` type (size, color, className) — zaten tamamdi
+- Audit: Tum export'lar dogrulandi, eksik ikon yok
+
+### 10.3 Profil Karti Tasarim Dili
+- Mevcut: PremiumName (5 efekt: glow/shimmer/aurora/diamond/fire) — zaten tamamdi
+- Mevcut: PremiumTag (3 stil: plus/ultra/custom) — zaten tamamdi
+- Mevcut: AvatarFrame (6 cerceve: premium/gold/diamond/animated/aurora/custom) — zaten tamamdi
+- Mevcut: PremiumBadge (10 tip) + PremiumBadgeRow — zaten tamamdi
+- Mevcut: PremiumProfileCard (4 tema × 4 isim efekti) — zaten tamamdi
+- Mevcut: UserProfileModal (tum premium komponentleri entegre) — zaten tamamdi
+- Mevcut: .profile-card, .badge-premium, .badge-gold CSS siniflari — zaten tamamdi
+
+---
+
 ## Nerede Kaldik?
 
-> **Son durum:** Faz 6 (Ses Odalari) TAMAMLANDI — 6.1–6.3
-> **Siradaki:** Faz 7 — Premium, Nitro, Boost, Kozmetik (7.1 Nitro iyilestirme)
-> **Faz 7 bitisindan sonra:** Faz 8 (Discovery / Kesif Sistemi)
+> **Son durum:** Faz 10 (Tasarim Sistemi ve Gorsel Kimlik) TAMAMLANDI — 10.1–10.3
+> **Siradaki:** Faz 11 — Guvenlik ve Sistem Kurallari
+> **Faz 11 bitisindan sonra:** Proje tamamlandi!

@@ -205,6 +205,9 @@ export default function AdminDashboard() {
         <Link href="/admin/premium" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
           Premium
         </Link>
+        <Link href="/admin/cosmetics" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Kozmetik
+        </Link>
         <Link href="/admin/features" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
           Özellikler
         </Link>

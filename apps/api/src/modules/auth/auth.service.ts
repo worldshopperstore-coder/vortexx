@@ -84,7 +84,16 @@ export class AuthService {
       include: { twoFactorAuth: true },
     });
 
-    if (!user || !(await argon2.verify(user.passwordHash, dto.password))) {
+    let passwordValid = false;
+    if (user?.passwordHash) {
+      try {
+        passwordValid = await argon2.verify(user.passwordHash, dto.password);
+      } catch {
+        passwordValid = false;
+      }
+    }
+
+    if (!user || !passwordValid) {
       throw new UnauthorizedException('E-posta veya şifre hatalı');
     }
 

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { ServersModule } from './modules/servers/servers.module';
@@ -19,6 +21,7 @@ import { PrismaModule } from './modules/prisma/prisma.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { SupabaseModule } from './modules/supabase/supabase.module';
 import { ThreadsModule } from './modules/threads/threads.module';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import envConfig from './config/env.config';
 
 @Module({
@@ -34,6 +37,7 @@ import envConfig from './config/env.config';
       { name: 'medium', ttl: 10000, limit: 100 }, // 100 req/10s
       { name: 'long',   ttl: 60000, limit: 300 }, // 300 req/min
     ]),
+    ScheduleModule.forRoot(),
     PrismaModule,
     SupabaseModule,
     StorageModule,
@@ -52,6 +56,12 @@ import envConfig from './config/env.config';
     VoiceModule,
     LevelsModule,
     ThreadsModule,
+  ],
+  providers: [
+    // Rate limiting applied globally — use @SkipThrottle() to bypass
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // JWT auth applied globally — use @Public() to bypass
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
 })
 export class AppModule {}
