@@ -10,11 +10,14 @@ import { Avatar } from '@/components/ui/Avatar';
 import { api } from '@/services/api';
 import { authService } from '@/services/auth.service';
 import { AccountPasswordSection } from './AccountPasswordSection';
+import { AccountIdentitySection } from './AccountIdentitySection';
 import { TwoFactorSection } from './TwoFactorSection';
 import { SessionsSection } from './SessionsSection';
 import { ProfileSection } from './ProfileSection';
 import { AppearanceSection } from './AppearanceSection';
 import { SubscriptionPanel } from '@/features/premium/SubscriptionPanel';
+import { ProfileCustomizationPanel } from '@/features/premium/ProfileCustomizationPanel';
+import { ProfileShowcaseEditor } from '@/features/premium/ProfileShowcaseEditor';
 
 type Tab = 'account' | 'profile' | 'premium' | 'security' | 'sessions' | 'appearance' | 'voice';
 
@@ -162,6 +165,11 @@ export function SettingsDrawer() {
                     disabled
                     className="vortex-input w-full opacity-60"
                   />
+                  {!user.emailVerified && (
+                    <p className="mt-1 text-xs text-amber-400">
+                      E-postanız henüz doğrulanmadı.
+                    </p>
+                  )}
                 </div>
                 <button
                   onClick={() => updateProfile()}
@@ -172,6 +180,7 @@ export function SettingsDrawer() {
                 </button>
               </div>
 
+              <AccountIdentitySection />
               <AccountPasswordSection />
             </div>
           )}
@@ -179,9 +188,19 @@ export function SettingsDrawer() {
           {activeTab === 'profile' && <ProfileSection />}
 
           {activeTab === 'premium' && (
-            <div className="max-w-lg">
-              <h2 className="mb-6 text-xl font-semibold text-white">Premium Üyelik</h2>
-              <SubscriptionPanel />
+            <div className="max-w-lg space-y-8">
+              <div>
+                <h2 className="mb-6 text-xl font-semibold text-white">Premium Üyelik</h2>
+                <SubscriptionPanel />
+              </div>
+              <div>
+                <h2 className="mb-4 text-lg font-semibold text-white">Kozmetik Özelleştirme</h2>
+                <ProfileCustomizationPanel />
+              </div>
+              <div>
+                <h2 className="mb-4 text-lg font-semibold text-white">Profil Vitrin</h2>
+                <ProfileShowcaseEditor />
+              </div>
             </div>
           )}
 

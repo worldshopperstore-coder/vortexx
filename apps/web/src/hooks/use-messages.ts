@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { messageService } from '@/services/message.service';
 import { useMessageStore, IMessage } from '@/stores/message.store';
+import { useAuthStore } from '@/stores/auth.store';
 import { useSocket } from './use-socket';
 
 const LIMIT = 50;
@@ -11,6 +12,7 @@ const LIMIT = 50;
 export function useMessages(channelId: string) {
   const { addMessage, updateMessage, deleteMessage, setMessages, prependMessages } =
     useMessageStore();
+  const currentUserId = useAuthStore((s) => s.user?.id) ?? '';
 
   const query = useInfiniteQuery({
     queryKey: ['messages', channelId],
@@ -65,6 +67,21 @@ export function useMessages(channelId: string) {
   useSocket<{ channelId: string; messageId: string }>('message:delete', (payload) => {
     if (payload.channelId === channelId) deleteMessage(channelId, payload.messageId);
   });
+
+  useSocket<{ channelId: string; messageId: string; reactions: { emoji: string; count: number; userIds: string[] }[] }>(
+    'message:reaction:update',
+    (payload) => {
+      if (payload.channelId === channelId) {
+        updateMessage(channelId, payload.messageId, {
+          reactions: payload.reactions.map((r) => ({
+            emoji: r.emoji,
+            count: r.count,
+            hasReacted: r.userIds?.includes(currentUserId) ?? false,
+          })),
+        });
+      }
+    },
+  );
 
   return {
     messages: useMessageStore((s) => s.messagesByChannel[channelId] ?? []),

@@ -4,11 +4,14 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ChannelsService } from '../channels/channels.service';
 import { StorageService } from '../storage/storage.service';
+import { LevelsService } from '../levels/levels.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateMessageDto, UpdateMessageDto } from './dto/message.dto';
 
 const MESSAGE_SELECT = {
   id: true, channelId: true, content: true, type: true, editedAt: true, createdAt: true, isPinned: true,
-  author: { select: { id: true, username: true, displayName: true, tag: true, avatarKey: true, premiumTier: true } },
+  author: { select: { id: true, username: true, displayName: true, tag: true, avatarKey: true, premiumTier: true, badges: true, isVerified: true, level: true } },
   attachments: true,
   reactions: true,
   replyTo: {
@@ -25,6 +28,9 @@ export class MessagesService {
     private readonly prisma: PrismaService,
     private readonly channelsService: ChannelsService,
     private readonly storage: StorageService,
+    private readonly levelsService: LevelsService,
+    private readonly realtime: RealtimeGateway,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ── SEND ────────────────────────────────────────────────
@@ -78,6 +84,29 @@ export class MessagesService {
     // Update channel lastMessageAt
     await this.prisma.channel.update({ where: { id: channelId }, data: { lastMessageAt: new Date() } });
 
+    // Fire-and-forget XP kazanımı
+    this.levelsService.grantXp(authorId, 'MESSAGE', channel.serverId ?? undefined).catch(() => {});
+
+    // Socket emission
+    this.realtime.emitToChannel(channelId, 'message:create', message);
+
+    // Process mentions — create notifications
+    const mentionedIds = this.extractMentions(dto.content, dto.mentionedUserIds);
+    if (mentionedIds.length > 0) {
+      const authorName = message.author?.username ?? 'Birisi';
+      for (const uid of mentionedIds) {
+        if (uid === authorId) continue; // Don't notify self
+        this.notifications.create(
+          uid,
+          'MENTION',
+          `${authorName} seni etiketledi`,
+          dto.content.slice(0, 200),
+          `/channels/${channel.serverId}/${channelId}`,
+          authorId,
+        ).catch(() => {});
+      }
+    }
+
     return message;
   }
 
@@ -112,11 +141,21 @@ export class MessagesService {
     if (!message) throw new NotFoundException('Mesaj bulunamadı');
     if (message.authorId !== userId) throw new ForbiddenException('Sadece kendi mesajınızı düzenleyebilirsiniz');
 
-    return this.prisma.message.update({
+    const updated = await this.prisma.message.update({
       where: { id: messageId },
       data: { content: dto.content, isEdited: true, editedAt: new Date() },
       select: MESSAGE_SELECT,
     });
+
+    // Socket emission
+    this.realtime.emitToChannel(updated.channelId, 'message:update', {
+      channelId: updated.channelId,
+      messageId: updated.id,
+      content: updated.content,
+      updatedAt: updated.editedAt,
+    });
+
+    return updated;
   }
 
   // ── DELETE ───────────────────────────────────────────────
@@ -138,6 +177,13 @@ export class MessagesService {
     if (!canDelete) throw new ForbiddenException('Bu mesajı silme yetkiniz yok');
 
     await this.prisma.message.delete({ where: { id: messageId } });
+
+    // Socket emission
+    this.realtime.emitToChannel(message.channelId, 'message:delete', {
+      channelId: message.channelId,
+      messageId,
+    });
+
     return { deleted: true, messageId };
   }
 
@@ -152,15 +198,36 @@ export class MessagesService {
       update: {},
     });
 
-    return this.getReactions(messageId);
+    const reactions = await this.getReactions(messageId);
+
+    // Socket emission
+    this.realtime.emitToChannel(message.channelId, 'message:reaction:update', {
+      channelId: message.channelId,
+      messageId,
+      reactions,
+    });
+
+    return reactions;
   }
 
   async removeReaction(messageId: string, userId: string, emoji: string) {
+    const message = await this.prisma.message.findUnique({ where: { id: messageId } });
+    if (!message) throw new NotFoundException('Mesaj bulunamadı');
+
     await this.prisma.messageReaction.delete({
       where: { messageId_userId_emoji: { messageId, userId, emoji } },
     }).catch(() => null); // ignore if not found
 
-    return { removed: true };
+    const reactions = await this.getReactions(messageId);
+
+    // Socket emission
+    this.realtime.emitToChannel(message.channelId, 'message:reaction:update', {
+      channelId: message.channelId,
+      messageId,
+      reactions,
+    });
+
+    return { removed: true, reactions };
   }
 
   async getReactions(messageId: string) {
@@ -188,13 +255,38 @@ export class MessagesService {
       if (!(perms & BigInt('16384'))) throw new ForbiddenException('Mesaj sabitleme yetkiniz yok');
     }
 
-    await this.prisma.message.update({ where: { id: messageId }, data: { isPinned: true } });
+    const pinned = await this.prisma.message.update({
+      where: { id: messageId },
+      data: { isPinned: true },
+      select: MESSAGE_SELECT,
+    });
+
+    // Socket emission
+    this.realtime.emitToChannel(message.channelId, 'message:pin', pinned);
+
     return { pinned: true };
   }
 
   async unpinMessage(messageId: string, userId: string) {
-    await this.pinMessage(messageId, userId); // Same permission check
+    const message = await this.prisma.message.findUnique({
+      where: { id: messageId },
+      include: { channel: { select: { serverId: true } } },
+    });
+    if (!message) throw new NotFoundException('Mesaj bulunamadı');
+
+    if (message.channel.serverId) {
+      const perms = await this.channelsService.computeChannelPermissions(message.channelId, userId);
+      if (!(perms & BigInt('16384'))) throw new ForbiddenException('Mesaj sabitleme yetkiniz yok');
+    }
+
     await this.prisma.message.update({ where: { id: messageId }, data: { isPinned: false } });
+
+    // Socket emission
+    this.realtime.emitToChannel(message.channelId, 'message:unpin', {
+      channelId: message.channelId,
+      messageId,
+    });
+
     return { unpinned: true };
   }
 
@@ -220,6 +312,18 @@ export class MessagesService {
       orderBy: { createdAt: 'desc' },
       take: Math.min(limit, 50),
     });
+  }
+
+  // ── HELPERS ─────────────────────────────────────────────
+  private extractMentions(content: string, explicitIds?: string[]): string[] {
+    const ids = new Set<string>(explicitIds ?? []);
+    // Parse <@userId> patterns from content
+    const regex = /<@([a-z0-9_-]+)>/gi;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(content)) !== null) {
+      ids.add(match[1]);
+    }
+    return [...ids];
   }
 
 }

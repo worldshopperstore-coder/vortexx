@@ -8,6 +8,7 @@ import {
   Server, AlertTriangle, Calendar, Mail, User,
   VolumeX, Timer, Ban, ShieldOff, Clock, Award, Plus, X,
 } from 'lucide-react';
+import InternalNotes from './InternalNotes';
 
 interface UserDetail {
   id: string;
@@ -403,6 +404,9 @@ export default function AdminUserDetail({ userId, onBack }: AdminUserDetailProps
 
       {/* Moderation History */}
       <UserModerationHistory userId={userId} />
+
+      {/* Internal Notes */}
+      <InternalNotes targetType="USER" targetId={userId} />
     </div>
   );
 }

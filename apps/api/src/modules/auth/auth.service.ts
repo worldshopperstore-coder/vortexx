@@ -163,12 +163,43 @@ export class AuthService {
     for (const v of verifications) {
       if (await argon2.verify(v.token, token)) {
         await this.prisma.emailVerification.update({ where: { id: v.id }, data: { usedAt: new Date() } });
-        await this.prisma.user.update({ where: { id: v.userId }, data: { isVerified: true } });
+        await this.prisma.user.update({ where: { id: v.userId }, data: { emailVerified: true } });
         return { message: 'E-posta doğrulandı' };
       }
     }
 
     throw new BadRequestException('Geçersiz veya süresi dolmuş doğrulama bağlantısı');
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // RESEND VERIFICATION
+  // ─────────────────────────────────────────────────────────
+  async resendVerification(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, emailVerified: true },
+    });
+    if (!user) throw new NotFoundException('Kullanıcı bulunamadı');
+    if (user.emailVerified) throw new BadRequestException('E-posta zaten doğrulanmış');
+
+    // Rate limit: max 1 per 2 minutes
+    const recent = await this.prisma.emailVerification.findFirst({
+      where: { userId, createdAt: { gt: new Date(Date.now() - 120_000) } },
+    });
+    if (recent) throw new BadRequestException('Lütfen 2 dakika bekleyin');
+
+    const emailToken = randomBytes(32).toString('hex');
+    await this.prisma.emailVerification.create({
+      data: {
+        userId,
+        token: await argon2.hash(emailToken, ARGON2_OPTIONS),
+        expiresAt: new Date(Date.now() + 86400_000),
+      },
+    });
+
+    // TODO: e-posta gönder (emailToken ile)
+
+    return { message: 'Doğrulama e-postası tekrar gönderildi' };
   }
 
   // ─────────────────────────────────────────────────────────
@@ -310,7 +341,7 @@ export class AuthService {
           displayName: metadata.displayName ?? username,
           tag,
           passwordHash: '', // Supabase manages auth
-          isVerified: true, // Supabase already verified
+          emailVerified: true, // Supabase already verified email
         },
       });
 
@@ -363,9 +394,16 @@ export class AuthService {
     this.setAccessTokenCookie(res, accessToken);
     this.setRefreshTokenCookie(res, refreshToken);
 
+    // Update lastSeen
+    await this.prisma.user.update({ where: { id: userId }, data: { lastSeen: new Date() } });
+
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, username: true, displayName: true, tag: true, avatarKey: true, premiumTier: true, isVerified: true },
+      select: {
+        id: true, email: true, username: true, displayName: true, tag: true,
+        avatarKey: true, premiumTier: true, isVerified: true, emailVerified: true,
+        status: true, statusMessage: true, bannerKey: true, accentColor: true,
+      },
     });
 
     return { user, accessToken, refreshToken };

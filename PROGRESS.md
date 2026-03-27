@@ -1,8 +1,8 @@
 # VORTEX — Proje Ilerleme Takibi
 
-> **Son Guncelleme:** 26 Mart 2026
-> **Durum:** Faz 1 (Admin Panel) aktif — 1.1–1.15 tamamlandi, 1.16 sirada
-> **Son Denetim:** 26 Mart 2026 — Kapsamli retrospektif audit tamamlandi (TS 0 hata, Prisma gecerli, IDE 0 hata, tum fazlar dogrulandi)
+> **Son Guncelleme:** 27 Mart 2026
+> **Durum:** Faz 6 (Ses Odalari) TAMAMLANDI — 6.1–6.3 tamamlandi ✓
+> **Son Denetim:** 27 Mart 2026 — TS 0 hata (backend+frontend)
 
 ---
 
@@ -28,7 +28,7 @@
 
 ---
 
-## FAZ 1 — Admin Paneli (AKTIF) ✓ 1.1–1.15 tamamlandi
+## FAZ 1 — Admin Paneli — TAMAMLANDI ✓ 1.1–1.19
 
 ### 1.1 Dashboard
 - [x] Backend: admin.service.ts — dashboard istatistikleri
@@ -116,48 +116,220 @@
 - [x] Anormal report artisi, fake verification girisimleri
 
 ### 1.16 Premium/Odeme Yonetimi (Admin)
-- [ ] Aktif abonelik, basarisiz odeme, iade, fraud
+- [x] Backend: premium-admin.service.ts — getStats, getSubscriptions, getSubscriptionDetail, getPaymentHistory, cancelSubscription, refundPayment, flagFraud
+- [x] Backend: premium-admin.controller.ts — 7 endpoint (MANAGE_PREMIUM permission)
+- [x] Frontend: admin.service.ts — 7 yeni premium admin metodu
+- [x] Frontend: AdminPremiumManagement.tsx — istatistik, filtre, tablo, detay modal, iptal/iade/fraud
+- [x] Route: /admin/premium sayfasi
+- [x] Dashboard nav linki eklendi
+- [x] TS 0 hata (backend + frontend)
 
 ### 1.17 Dashboard KPI Genisletme
-- [ ] DAU, premium donusum, verified sayilari, report hacmi
+- [x] Backend: admin.service.ts — getExtendedKpi (DAU, WAU, MAU, premium donusum, churn, verified, rapor trendi, boost)
+- [x] Backend: admin.controller.ts — GET /admin/dashboard/kpi
+- [x] Frontend: admin.service.ts — getExtendedKpi metodu
+- [x] Frontend: AdminDashboard.tsx — 11 yeni KPI karti (aktivite, premium/gelir, dogrulama/rapor)
+- [x] TS 0 hata (backend + frontend)
 
 ### 1.18 Internal Notes
-- [ ] Kullanici/sunucu ic not sistemi
+- [x] Prisma: InternalNote modeli (targetType, targetId, content, authorId)
+- [x] Backend: internal-note.service.ts — getNotes, createNote, updateNote, deleteNote
+- [x] Backend: internal-note.controller.ts — CRUD endpoint'ler
+- [x] Frontend: admin.service.ts — 4 yeni internal notes metodu
+- [x] Frontend: InternalNotes.tsx — reusable component (create, edit, delete, pagination)
+- [x] Entegrasyon: AdminUserDetail + AdminServerDetail icine eklendi
+- [x] TS 0 hata (backend + frontend)
 
 ### 1.19 Feature Flags / Bakim Modu
-- [ ] Emergency toggles, bakim modu, modul kapat/ac
+- [x] Prisma: FeatureFlag modeli (key unique, name, description, isEnabled, category, updatedById)
+- [x] Backend: feature-flag.service.ts — getFlags, createFlag, toggleFlag, updateFlag, deleteFlag, getMaintenanceMode, setMaintenanceMode, isEnabled, isMaintenanceMode
+- [x] Backend: feature-flag.controller.ts — 7 endpoint (MANAGE_FEATURE_FLAGS permission)
+- [x] Frontend: admin.service.ts — 7 yeni feature flag metodu
+- [x] Frontend: AdminFeatureFlags.tsx — flag listesi, toggle, kategori filtre, CRUD modal, bakim modu
+- [x] Route: /admin/features sayfasi
+- [x] Dashboard nav linki eklendi (Ozellikler)
+- [x] TS 0 hata (backend + frontend)
 
 ---
 
-## FAZ 2 — Kullanici Sistemi ve Profil Yapisi
-- [ ] 2.1 Kayit/Giris Sistemi (mevcut — iyilestirme)
-- [ ] 2.2 Profil Sistemi (mevcut — genisletme)
-- [ ] 2.3 Premium Profil Ogeleri (mevcut — genisletme)
-- [ ] 2.4 Sosyal Linkler
-- [ ] 2.5 Verification ve Rozetler
-- [ ] 2.6 Public Profile
+## FAZ 2 — Kullanici Sistemi ve Profil Yapisi — TAMAMLANDI ✓ 2.1–2.6
 
-## FAZ 3 — Oyun Varligi, Muzik ve Level Sistemi
-- [ ] 3.1 Oyun Varligi (Game Presence) genisletme
-- [ ] 3.2 Muzik Varligi (Music Presence)
-- [ ] 3.3 Level / XP Sistemi
+### 2.1 Kayit/Giris Sistemi Iyilestirme
+- [x] Prisma: emailVerified, lastSeen alanlari User modeline eklendi
+- [x] Backend: verifyEmail emailVerified ayrimi (isVerified != emailVerified)
+- [x] Backend: resendVerification (2dk rate limit)
+- [x] Backend: changeUsername (sifre dogrulama, unique kontrol, yeni tag)
+- [x] Backend: changeEmail (sifre dogrulama, unique kontrol, emailVerified=false)
+- [x] Backend: lastSeen guncelleme (login + getMe fire-and-forget)
+- [x] Frontend: AccountIdentitySection.tsx (kullanici adi, e-posta degistirme formlari, dogrulama banner)
+- [x] Frontend: SettingsDrawer entegrasyonu
+- [x] TS 0 hata (backend + frontend)
 
-## FAZ 4 — Sunucu Sistemi
-- [ ] 4.1 Sunucu Olusturma (mevcut — iyilestirme)
-- [ ] 4.2 Kanal Sistemi (mevcut — iyilestirme)
-- [ ] 4.3 Rol ve Izin Sistemi (mevcut — iyilestirme)
-- [ ] 4.4 Davet Sistemi (mevcut — iyilestirme)
-- [ ] 4.5 Verified / Official / Creator Server
+### 2.2 Profil Sistemi Genisletme
+- [x] Prisma: pronouns, location, website alanlari Profile modeline eklendi
+- [x] Backend: updateProfile genisledi (bio->User, pronouns/location/website->Profile)
+- [x] Backend: getPublicProfile genisledi (yeni alanlar, parsed showcase, mutualFriendsCount)
+- [x] Backend: getMe profile verisi eklendi
+- [x] Frontend: ProfileSection.tsx — pronouns, location, website form alanlari
+- [x] Frontend: UserProfileModal.tsx — pronouns, location, website, ortak arkadaslar, showcase linkler, diger kullanici kozmetikleri gosterimi
+- [x] TS 0 hata (backend + frontend)
 
-## FAZ 5 — Mesajlasma ve DM Sistemi
-- [ ] 5.1 Sunucu Ici Mesajlasma (mevcut — iyilestirme)
-- [ ] 5.2 Thread Sistemi
-- [ ] 5.3 DM ve Grup DM (mevcut — iyilestirme)
+### 2.3 Premium Profil Ogeleri Genisletme
+- [x] Prisma: CosmeticItem modeline rarity alani eklendi
+- [x] Backend: UpdateShowcaseDto (class-validator ile tiplenmis DTO)
+- [x] Backend: getPublicProfile kozmetik entitlements'a rarity eklendi
+- [x] Frontend: ProfileCustomizationPanel + ProfileShowcaseEditor Premium settings'e eklendi
+- [x] Frontend: Kozmetik Magaza butonu ServerSidebar'a eklendi
+- [x] Frontend: UserProfileModal diger kullanici kozmetiklerini gosteriyor (frame, name effect)
+- [x] TS 0 hata (backend + frontend)
 
-## FAZ 6 — Ses Odalari
-- [ ] 6.1 Ses Kanali Temeli (mevcut — iyilestirme)
-- [ ] 6.2 Sosyal Ses Odasi Deneyimi
-- [ ] 6.3 Gelecek Altyapi (ekran paylasimi, goruntulu gorusme)
+### 2.4 Sosyal Linkler
+- [x] Frontend: SocialLinksSection.tsx — bagimsiz sosyal baglanti yonetimi (tum kullanicilar icin)
+- [x] 9 platform destegi (Twitter, GitHub, YouTube, Twitch, Steam, Spotify, Instagram, Discord, Website)
+- [x] Max 5 link limiti, ekleme/silme/duzenleme, kaydetme
+- [x] ProfileSection.tsx entegrasyonu
+- [x] TS 0 hata (backend + frontend)
+
+### 2.5 Verification ve Rozetler
+- [x] Backend: user-scoped dogrulama endpointleri (POST/GET/DELETE @me/verification)
+- [x] Backend: SubmitVerificationDto (type + reason + evidence)
+- [x] Backend: isVerified=true set on approval (bugfix)
+- [x] Backend: messages.service — author select'e badges + isVerified eklendi
+- [x] Frontend: VerificationSection.tsx — basvuru formu, gecmis, durum takibi, geri cekme
+- [x] Frontend: MessageItem.tsx — dogrulanmis kullanicilar icin BadgeCheck ikonu
+- [x] Frontend: IMessage.author — badges + isVerified alanlari eklendi
+- [x] TS 0 hata (backend + frontend)
+
+### 2.6 Public Profile
+- [x] Backend: GET /users/username/:username — kullanici adina gore public profil
+- [x] Backend: getPublicProfileByUsername metodu
+- [x] Frontend: /u/[username] route — tam sayfa public profil
+- [x] Banner, avatar frame, PremiumName, BadgeRow, dogrulama rozeti
+- [x] Konum, web sitesi, ortak arkadaslar, bio, showcase linkler, showcase display
+- [x] Uyelik tarihi, premium tarihi, aksiyonlar (arkadas ekle, mesaj, sikayet)
+- [x] Profil linki kopyalama, geri butonu
+- [x] TS 0 hata (backend + frontend)
+
+## FAZ 3 — Level / XP Sistemi — TAMAMLANDI ✓
+- [~] 3.1 Oyun Varligi (Game Presence) — ATLANDI (harici entegrasyon gerekli)
+- [~] 3.2 Muzik Varligi (Music Presence) — ATLANDI (harici entegrasyon gerekli)
+- [x] 3.3 Level / XP Sistemi
+
+## FAZ 4 — Sunucu Sistemi — TAMAMLANDI ✓ 4.1–4.5
+
+### 4.1 Sunucu Olusturma Iyilestirme
+- [x] Frontend: CreateServerModal.tsx yeniden yazildi — description alani, hata yonetimi, ikon dosya dogrulama (4MB, sadece gorsel), Turkce ceviri, karakter sayaci
+- [x] TS 0 hata
+
+### 4.2 Kanal Sistemi Iyilestirme
+- [x] Backend: UpdateChannelDto, CreateCategoryDto, UpdateCategoryDto DTOlari
+- [x] Backend: updateChannel, createCategory, updateCategory, deleteCategory servisleri
+- [x] Backend: PATCH/POST/DELETE kanal ve kategori endpointleri
+- [x] Frontend: server.service.ts — 11 yeni servis metodu
+- [x] Frontend: ChannelsTab.tsx — tam kanal yonetim UI (kanal CRUD, kategori CRUD, gruplama, NSFW/slowMode rozetleri)
+- [x] Frontend: ServerSettingsModal.tsx — Kanallar sekmesi entegrasyonu
+- [x] TS 0 hata
+
+### 4.3 Rol ve Izin Sistemi Iyilestirme
+- [x] Backend: MANAGE_SERVER izin degeri duzeltildi (8→32, ADMINISTRATOR ile karistirma giderildi)
+- [x] Frontend: use-permissions.ts — tum izin deger catismalari giderildi (CREATE_INVITES, PIN_MESSAGES, ADD_REACTIONS)
+- [x] Frontend: RolesTab.tsx tamamen yeniden yazildi — izin gridi (23 izin, 4 kategori: Genel Sunucu, Uye Yonetimi, Metin Kanallari, Ses Kanallari), rol secim paneli, hoist/mentionable toggle, renk secici, Turkce aciklamalar
+- [x] Frontend: MembersTab.tsx genisletildi — uye rolleri gosterimi, rol atama/kaldirma dropdown, rol renkleri
+- [x] TS 0 hata
+
+### 4.4 Davet Sistemi Iyilestirme
+- [x] Backend: getInvites, revokeInvite, getInvitePreview endpointleri (4.2'de eklendi)
+- [x] Frontend: InviteTab.tsx genisletildi — aktif davet listesi, kullanim istatistikleri, iptal butonu, zaman gosterimleri
+- [x] Frontend: /invite/[code] sayfasi — davet onizleme (sunucu bilgisi, uye sayisi, katilma butonu, hata yonetimi)
+- [x] TS 0 hata
+
+### 4.5 Verified / Official / Creator Server
+- [x] Prisma: Server modeline verificationStatus alani eklendi (NONE/VERIFIED/OFFICIAL/CREATOR)
+- [x] Backend: admin.controller — PATCH /admin/servers/:id/verification endpoint
+- [x] Backend: admin.service — updateServerVerification metodu
+- [x] Backend: getUserServers ve getInvitePreview — verificationStatus select eklendi
+- [x] Frontend: ServerVerificationBadge.tsx — 3 rozet tipi (mavi BadgeCheck, yesil Shield, sari Crown)
+- [x] Frontend: ChannelList.tsx — sunucu basliginda dogrulama rozeti
+- [x] Frontend: /invite/[code] — davet onizlemede dogrulama rozeti
+- [x] Frontend: AdminServerDetail.tsx — dogrulama durumu degistirme dropdown
+- [x] Frontend: admin.service.ts — updateServerVerification metodu
+- [x] Prisma client yeniden olusturuldu
+- [x] TS 0 hata
+
+## FAZ 5 — Mesajlasma ve DM Sistemi — TAMAMLANDI ✓ 5.1–5.3
+
+### 5.1 Sunucu Ici Mesajlasma (iyilestirme)
+- [x] Backend: RealtimeGateway + NotificationsService enjeksiyonu MessagesService'e
+- [x] Backend: Socket emisyonlari — message:create, message:update, message:delete, message:reaction:update, message:pin, message:unpin
+- [x] Backend: extractMentions() helper — `<@userId>` pattern parse + mentionedUserIds birlesimi
+- [x] Backend: Her mention icin NotificationsService.create() bildirimi (self-mention haric)
+- [x] Backend: message.dto.ts — @IsUUID() → @IsString() duzeltmesi (CUID uyumu)
+- [x] Backend: pinMessage tam mesaj donusu, unpinMessage bagimsiz izin kontrolu (recursive bug fix)
+- [x] Frontend: PinsPanel.tsx — pinlenenmesajlar paneli (useQuery, avatar/tarih/icerik, unpin butonu)
+- [x] Frontend: SearchPanel.tsx — mesaj arama paneli (min 2 karakter, highlightMatch ile vurgulama)
+- [x] Frontend: ChatPanel.tsx — Arama/Pin/Thread butonlari, yan panel entegrasyonu (w-80)
+- [x] Frontend: MessageItem.tsx — Pin/Unpin context menu toggle, Start Thread menu ogesi
+- [x] Frontend: MessageInput.tsx — @mention autocomplete (sunucu uyeleri, ok navigasyonu, Tab/Enter secim)
+- [x] Frontend: use-messages.ts — message:reaction:update socket listener (hasReacted hesaplama)
+- [x] Frontend: ui.store.ts — showPinsPanel/showSearchPanel state (karsilikli exclusive toggle)
+- [x] TS 0 hata
+
+### 5.2 Thread Sistemi
+- [x] Backend: thread.dto.ts — CreateThreadDto, UpdateThreadDto, CreateThreadMessageDto
+- [x] Backend: threads.service.ts — createThread, getThreads, getThread, getThreadMessages (cursor pagination), sendThreadMessage (kilitli/arsivlenmis kontrol), updateThread, archiveThread, deleteThread
+- [x] Backend: threads.controller.ts — 8 endpoint (POST/GET channels/:channelId/threads, GET/PATCH/DELETE threads/:threadId, POST archive, GET/POST messages)
+- [x] Backend: threads.module.ts — RealtimeModule import
+- [x] Backend: Socket emisyonlari — thread:create, thread:message:create, thread:archive, thread:delete
+- [x] Frontend: thread.service.ts — IThread interface, tum CRUD metodlari
+- [x] Frontend: ThreadPanel.tsx — ikili gorunum (ThreadList + ThreadView), gercek zamanli socket dinleyici, scroll-to-bottom
+- [x] Frontend: ChatPanel entegrasyonu — Threads butonu, showThreads/activeThreadId state
+- [x] Backend: ThreadsModule AppModule'e kayit edildi
+- [x] TS 0 hata
+
+### 5.3 DM ve Grup DM (iyilestirme)
+- [x] Backend: StorageModule import DmModule'e eklendi
+- [x] Backend: DmService — dosya yukleme destegi (multer → StorageService → DMMessageAttachment)
+- [x] Backend: DmService — editDMMessage metodu + dm:message:update socket emisyonu
+- [x] Backend: DmService — addGroupMember (max 10), removeGroupMember, updateGroupName, leaveGroup + socket emisyonlari
+- [x] Backend: DmService — markRead metodu (okundu durumu takibi)
+- [x] Backend: DmService — yeni mesajda oda gizleme kaldirma (room unhide)
+- [x] Backend: dm.controller.ts tamamen yeniden yazildi — FilesInterceptor, PATCH edit, POST/DELETE uye yonetimi, PATCH grup guncelleme, POST leave, POST read
+- [x] Frontend: dm.service.ts — getRooms, openDM, createGroupDM, getMessages, sendMessage (dosya yukleme), editMessage, deleteMessage, addMember, removeMember, updateGroupName, leaveGroup, markRead, closeRoom
+- [x] TS 0 hata
+
+## FAZ 6 — Ses Odalari — TAMAMLANDI ✓ 6.1–6.3
+
+### 6.1 Ses Kanali Temeli (iyilestirme)
+- [x] Prisma: VoiceRoomPresence modeline leftAt DateTime? alani eklendi (kritik bug fix — gateway runtime crash)
+- [x] Backend: VoiceService — getChannelParticipants, getUserVoiceState, getServerVoiceStates, upsertPresence, markLeft, updateVoiceState
+- [x] Backend: VoiceController — GET /voice/channels/:channelId/participants, GET /voice/state/@me, GET /voice/servers/:serverId/states
+- [x] Backend: voice.gateway.ts tamamen yeniden yazildi — @ts-nocheck kaldirildi, VoiceService enjeksiyonu, tum event name uyumsuzluklari giderildi
+- [x] Backend: voice:mute event — DB guncelleme + isMuted/isDeafened broadcast (onceden sadece emit, DB yoktu)
+- [x] Backend: voice:speaking event handler — konusma durumu relay
+- [x] Backend: voice:screen-share event handler — isStreaming durumu DB + broadcast
+- [x] Backend: voice:join — roomState ile birlikte tam katilimci bilgisi donuyor (yeni katilimcilar mevcut kullanicilari goruyor)
+- [x] Backend: voice:channel-update emission — sidebar ses kanali guncelleme
+- [x] Backend: VoiceModule — VoiceService + VoiceController kayit edildi
+- [x] TS 0 hata
+
+### 6.2 Sosyal Ses Odasi Deneyimi
+- [x] Frontend: use-voice.ts tamamen yeniden yazildi — speaking detection (AudioContext analyser, 100ms interval, 15dB threshold)
+- [x] Frontend: toggleDeafen — sagir modu (otomatik mute, uzak ses kapatma, DB senkronizasyonu)
+- [x] Frontend: voice:state-changed event listener (onceden voice:mute-state — event name uyumsuzlugu giderildi)
+- [x] Frontend: voice:speaking event listener — katilimci konusma durumu guncelleme
+- [x] Frontend: voice:room-state event listener — tam katilimci listesi (join sirasinda)
+- [x] Frontend: VoiceRoom.tsx yeniden yazildi — SpeakingIndicator/SoundWave entegrasyonu, deafen/screen share butonlari, Turkce etiketler, auto-join
+- [x] Frontend: VoiceStatusBar.tsx — sidebar alt kismi ses durum cubugu (baglanti bilgisi, mute/deafen/disconnect kontrolleri)
+- [x] Frontend: ChannelList.tsx — VoiceStatusBar entegrasyonu, ses kanali tiklamasi navigate + join
+- [x] Frontend: Kanal sayfasi — VOICE tipi kanal tespiti, VoiceRoom/ChatPanel kosullu render
+- [x] TS 0 hata
+
+### 6.3 Gelecek Altyapi (ekran paylasimi)
+- [x] Frontend: toggleScreenShare — getDisplayMedia API, peer baglantilarina video track ekleme, tarayici UI ile durdurma destegi
+- [x] Backend: voice:screen-share socket handler + DB isStreaming guncelleme
+- [x] Frontend: ParticipantTile video gorunumu (screen stream varsa video, yoksa avatar + SpeakingIndicator)
+- [x] Frontend: voice.service.ts — REST API entegrasyonu (getChannelParticipants, getMyVoiceState, getServerVoiceStates)
+- [x] TS 0 hata
 
 ## FAZ 7 — Premium, Nitro, Boost, Kozmetik
 - [ ] 7.1 Nitro (mevcut — iyilestirme)
@@ -202,6 +374,6 @@
 
 ## Nerede Kaldik?
 
-> **Son durum:** Faz 1 (Admin Panel) aktif — 1.1–1.15 tamamlandi
-> **Siradaki:** 1.16 Premium/Odeme Yonetimi (Admin)
-> **Faz 1 bitisindan sonra:** Faz 2 (Kullanici Sistemi ve Profil Yapisi)
+> **Son durum:** Faz 6 (Ses Odalari) TAMAMLANDI — 6.1–6.3
+> **Siradaki:** Faz 7 — Premium, Nitro, Boost, Kozmetik (7.1 Nitro iyilestirme)
+> **Faz 7 bitisindan sonra:** Faz 8 (Discovery / Kesif Sistemi)

@@ -104,4 +104,49 @@ async createServer(payload: CreateServerPayload, iconFile?: File) {
     const { data } = await api.post(`/servers/${serverId}/channels`, payload);
     return data;
   },
+
+  async updateChannel(serverId: string, channelId: string, payload: { name?: string; topic?: string; nsfw?: boolean; slowMode?: number; categoryId?: string; position?: number }) {
+    const { data } = await api.patch(`/servers/${serverId}/channels/${channelId}`, payload);
+    return data;
+  },
+
+  async deleteChannel(serverId: string, channelId: string) {
+    await api.delete(`/servers/${serverId}/channels/${channelId}`);
+  },
+
+  async createCategory(serverId: string, payload: { name: string }) {
+    const { data } = await api.post(`/servers/${serverId}/categories`, payload);
+    return data;
+  },
+
+  async updateCategory(serverId: string, categoryId: string, payload: { name?: string; position?: number }) {
+    const { data } = await api.patch(`/servers/${serverId}/categories/${categoryId}`, payload);
+    return data;
+  },
+
+  async deleteCategory(serverId: string, categoryId: string) {
+    await api.delete(`/servers/${serverId}/categories/${categoryId}`);
+  },
+
+  async getInvites(serverId: string) {
+    const { data } = await api.get(`/servers/${serverId}/invites`);
+    return data;
+  },
+
+  async revokeInvite(serverId: string, inviteId: string) {
+    await api.delete(`/servers/${serverId}/invites/${inviteId}`);
+  },
+
+  async getInvitePreview(code: string) {
+    const { data } = await api.get(`/servers/invite-preview/${code}`);
+    return data;
+  },
+
+  async assignRole(serverId: string, memberId: string, roleId: string) {
+    await api.post(`/servers/${serverId}/members/${memberId}/roles/${roleId}`);
+  },
+
+  async removeRole(serverId: string, memberId: string, roleId: string) {
+    await api.delete(`/servers/${serverId}/members/${memberId}/roles/${roleId}`);
+  },
 };

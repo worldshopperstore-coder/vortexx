@@ -18,6 +18,9 @@ export interface IMessage {
     tag: string;
     avatarKey: string | null;
     premiumTier: number;
+    badges?: string;
+    isVerified?: boolean;
+    level?: number;
   };
 }
 

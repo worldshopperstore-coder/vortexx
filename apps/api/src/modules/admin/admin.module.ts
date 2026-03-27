@@ -19,10 +19,16 @@ import { ContentReviewController } from './content-review.controller';
 import { ContentReviewService } from './content-review.service';
 import { AbuseController } from './abuse.controller';
 import { AbuseService } from './abuse.service';
+import { PremiumAdminController } from './premium-admin.controller';
+import { PremiumAdminService } from './premium-admin.service';
+import { InternalNoteController } from './internal-note.controller';
+import { InternalNoteService } from './internal-note.service';
+import { FeatureFlagController } from './feature-flag.controller';
+import { FeatureFlagService } from './feature-flag.service';
 
 @Module({
-  controllers: [AdminController, AuditLogController, ContentModerationController, ReportQueueController, ModerationActionController, AppealController, VerificationRequestController, LinkModerationController, ContentReviewController, AbuseController],
-  providers: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService],
-  exports: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService],
+  controllers: [AdminController, AuditLogController, ContentModerationController, ReportQueueController, ModerationActionController, AppealController, VerificationRequestController, LinkModerationController, ContentReviewController, AbuseController, PremiumAdminController, InternalNoteController, FeatureFlagController],
+  providers: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService, PremiumAdminService, InternalNoteService, FeatureFlagService],
+  exports: [AdminService, AuditLogService, ContentModerationService, ReportQueueService, ModerationActionService, AppealService, VerificationRequestService, LinkModerationService, ContentReviewService, AbuseService, PremiumAdminService, InternalNoteService, FeatureFlagService],
 })
 export class AdminModule {}

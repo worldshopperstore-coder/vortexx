@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { adminService } from '@/services/admin.service';
-import { ArrowLeft, Server, Users, Hash, Shield, Ban, Mail, Sparkles, Globe, Calendar } from 'lucide-react';
+import { ArrowLeft, Server, Users, Hash, Shield, Ban, Mail, Sparkles, Globe, Calendar, BadgeCheck } from 'lucide-react';
+import InternalNotes from './InternalNotes';
+import { ServerVerificationBadge } from '@/components/ui/ServerVerificationBadge';
 
 interface ServerDetail {
   id: string;
@@ -14,6 +16,7 @@ interface ServerDetail {
   boostCount: number;
   boostLevel: number;
   isDiscoverable: boolean;
+  verificationStatus: string;
   vanityUrl: string | null;
   createdAt: string;
   updatedAt: string;
@@ -114,7 +117,10 @@ export default function AdminServerDetail({ serverId, onBack }: AdminServerDetai
             {server.name[0]?.toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="text-xl font-bold text-white truncate">{server.name}</h2>
+            <h2 className="text-xl font-bold text-white truncate flex items-center gap-2">
+              {server.name}
+              <ServerVerificationBadge status={server.verificationStatus} size={18} />
+            </h2>
             {server.description && (
               <p className="text-sm text-zinc-400 mt-1 line-clamp-2">{server.description}</p>
             )}
@@ -170,6 +176,24 @@ export default function AdminServerDetail({ serverId, onBack }: AdminServerDetai
                 {server.reportCount}
               </span>
             </div>
+            <div className="flex justify-between items-center">
+              <span className="text-zinc-500">Doğrulama</span>
+              <select
+                value={server.verificationStatus}
+                onChange={async (e) => {
+                  try {
+                    await adminService.updateServerVerification(server.id, e.target.value);
+                    setServer({ ...server, verificationStatus: e.target.value });
+                  } catch {}
+                }}
+                className="bg-zinc-700 border border-zinc-600 rounded px-2 py-0.5 text-xs text-white"
+              >
+                <option value="NONE">Yok</option>
+                <option value="VERIFIED">Doğrulanmış</option>
+                <option value="OFFICIAL">Resmi</option>
+                <option value="CREATOR">İçerik Üretici</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -189,6 +213,9 @@ export default function AdminServerDetail({ serverId, onBack }: AdminServerDetai
           </div>
         </div>
       </div>
+
+      {/* Internal Notes */}
+      <InternalNotes targetType="SERVER" targetId={serverId} />
     </div>
   );
 }

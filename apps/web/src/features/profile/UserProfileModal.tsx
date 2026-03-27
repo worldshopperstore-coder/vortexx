@@ -1,18 +1,22 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { X, MessageSquare, UserPlus, ShieldAlert } from 'lucide-react';
+import { X, MessageSquare, UserPlus, ShieldAlert, MapPin, Globe, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/ui.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { useActivityStore } from '@/stores/activity.store';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
+import { LevelBadge } from '@/components/ui/LevelBadge';
+import { XpProgressBar } from '@/components/ui/XpProgressBar';
 import { GameActivityCard } from '@/features/activity/GameActivityCard';
 import { PartyStatusBadge } from '@/features/activity/PartyStatusBadge';
 import { PremiumName } from '@/features/premium/PremiumName';
 import { BadgeRow } from '@/features/premium/PremiumBadge';
 import { AvatarFrame, resolveFrame } from '@/features/premium/AvatarFrame';
+import type { FrameStyle } from '@/features/premium/AvatarFrame';
+import type { NameEffect } from '@/features/premium/PremiumName';
 import { useCosmeticEffects } from '@/hooks/useCosmeticEffects';
 import { buildStorageUrl } from '@/lib/utils';
 import { api } from '@/services/api';
@@ -31,6 +35,26 @@ interface PublicUser {
   createdAt: string;
   bio?: string | null;
   badges?: string[];
+  isVerified?: boolean;
+  lastSeen?: string | null;
+  mutualFriendsCount?: number;
+  level?: number;
+  totalXp?: number;
+  currentXp?: number;
+  entitlements?: { cosmetic: { key: string; type: string; name: string; rarity: string; previewUrl: string | null } }[];
+  profile?: {
+    pronouns?: string | null;
+    location?: string | null;
+    website?: string | null;
+    avatarFrame?: string | null;
+    nameEffect?: string | null;
+    tagEffect?: string | null;
+    profileTheme?: string | null;
+    animatedName?: boolean;
+    showcaseLinks?: { platform: string; url: string }[];
+    showcaseBadges?: string[];
+    showcaseCosmetics?: string[];
+  } | null;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -50,7 +74,7 @@ export function UserProfileModal() {
   const { data: user } = useQuery<PublicUser>({
     queryKey: ['user-profile', profileUserId],
     queryFn: async () => {
-      const { data } = await api.get(`/users/${profileUserId}`);
+      const { data } = await api.get(`/users/${profileUserId}/profile`);
       return data;
     },
     enabled: !!profileUserId,
@@ -63,6 +87,15 @@ export function UserProfileModal() {
 
   const isSelf = currentUser?.id === profileUserId;
   const isPremiumUser = user?.premiumTier === 'VORTEX_PLUS' || user?.premiumTier === 'VORTEX_ULTRA';
+
+  // Use the viewed user's cosmetic settings, fallback to own cosmetics for self
+  const viewedFrame: FrameStyle = isSelf
+    ? (cosmetics.avatarFrame ?? resolveFrame(user?.premiumTier ?? 'NONE'))
+    : (user?.profile?.avatarFrame as FrameStyle) ?? resolveFrame(user?.premiumTier ?? 'NONE');
+  const viewedNameEffect: NameEffect | undefined = isSelf
+    ? cosmetics.nameEffect
+    : (user?.profile?.nameEffect as NameEffect | undefined) ?? undefined;
+
   const joinDate = user
     ? new Date(user.createdAt).toLocaleDateString('tr-TR', {
         day: 'numeric',
@@ -119,7 +152,7 @@ export function UserProfileModal() {
         {/* Avatar */}
         <div className="-mt-9 px-4">
           {user ? (
-            <AvatarFrame frame={cosmetics.avatarFrame ?? resolveFrame(user.premiumTier)} size={72}>
+            <AvatarFrame frame={viewedFrame} size={72}>
               <Avatar
                 src={buildStorageUrl(user.avatarKey)}
                 username={user.username}
@@ -142,10 +175,11 @@ export function UserProfileModal() {
                 <PremiumName
                   name={user.displayName ?? user.username}
                   premiumTier={user.premiumTier}
-                  effect={cosmetics.nameEffect}
+                  effect={viewedNameEffect}
                   tag={user.tag}
                   className="text-lg text-white"
                 />
+                {(user.level ?? 0) > 0 && <LevelBadge level={user.level ?? 1} size="sm" />}
               </div>
 
               {/* Badges */}
@@ -156,10 +190,52 @@ export function UserProfileModal() {
                 className="mt-1"
               />
 
+              {/* XP Progress */}
+              {(user.level ?? 0) > 0 && (
+                <XpProgressBar
+                  level={user.level ?? 1}
+                  currentXp={user.currentXp ?? 0}
+                  nextLevelXp={Math.round(100 * Math.pow(user.level ?? 1, 1.5))}
+                  className="mt-2"
+                />
+              )}
+
               <p className="mt-1 text-xs text-zinc-500">
                 {STATUS_LABEL[user.status] ?? 'Çevrimiçi'}
                 {user.statusMessage && ` — ${user.statusMessage}`}
+                {user.profile?.pronouns && (
+                  <span className="ml-2 text-zinc-600">• {user.profile.pronouns}</span>
+                )}
               </p>
+
+              {/* Profile Info */}
+              {(user.profile?.location || user.profile?.website || (user.mutualFriendsCount != null && user.mutualFriendsCount > 0)) && (
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400">
+                  {user.profile?.location && (
+                    <span className="flex items-center gap-1">
+                      <MapPin size={12} className="text-zinc-500" />
+                      {user.profile.location}
+                    </span>
+                  )}
+                  {user.profile?.website && (
+                    <a
+                      href={user.profile.website.startsWith('http') ? user.profile.website : `https://${user.profile.website}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 text-brand-400 hover:underline"
+                    >
+                      <Globe size={12} />
+                      {user.profile.website.replace(/^https?:\/\//, '')}
+                    </a>
+                  )}
+                  {!isSelf && user.mutualFriendsCount != null && user.mutualFriendsCount > 0 && (
+                    <span className="flex items-center gap-1">
+                      <Users size={12} className="text-zinc-500" />
+                      {user.mutualFriendsCount} ortak arkadaş
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* Game Activity */}
               {activity && (
@@ -182,6 +258,28 @@ export function UserProfileModal() {
                   <p className="text-sm text-zinc-300 whitespace-pre-wrap leading-relaxed">
                     {user.bio}
                   </p>
+                </>
+              )}
+
+              {/* Showcase Links */}
+              {user.profile?.showcaseLinks && user.profile.showcaseLinks.length > 0 && (
+                <>
+                  <div className="my-3 h-px bg-surface-600" />
+                  <p className="mb-1.5 text-xs font-semibold text-zinc-400">Bağlantılar</p>
+                  <div className="flex flex-wrap gap-2">
+                    {user.profile.showcaseLinks.map((link, i) => (
+                      <a
+                        key={i}
+                        href={link.url.startsWith('http') ? link.url : `https://${link.url}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-surface-700 px-2.5 py-1 text-xs text-zinc-300 hover:bg-surface-600 transition-colors"
+                      >
+                        <Globe size={12} className="text-zinc-500" />
+                        {link.platform}
+                      </a>
+                    ))}
+                  </div>
                 </>
               )}
 

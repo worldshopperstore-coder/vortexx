@@ -9,6 +9,8 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { api } from '@/services/api';
 import { useUIStore } from '@/stores/ui.store';
 import { VoiceRoomCard } from '@/features/voice/VoiceRoomCard';
+import { ServerVerificationBadge } from '@/components/ui/ServerVerificationBadge';
+import { VoiceStatusBar } from '@/features/voice/VoiceStatusBar';
 import type { VoiceRoomTheme, IVoiceParticipant } from '@vortex/types';
 
 interface Channel {
@@ -34,6 +36,7 @@ interface ServerDetails {
   id: string;
   name: string;
   iconUrl: string | null;
+  verificationStatus: string;
   categories: Category[];
   uncategorized: Channel[];
 }
@@ -74,7 +77,7 @@ export function ChannelList() {
         ...cat,
         channels: channels.filter((c: Channel) => c.categoryId === cat.id),
       }));
-      return { id: raw.id, name: raw.name, iconUrl: raw.iconUrl ?? raw.iconKey, categories, uncategorized };
+      return { id: raw.id, name: raw.name, iconUrl: raw.iconUrl ?? raw.iconKey, verificationStatus: raw.verificationStatus ?? 'NONE', categories, uncategorized };
     },
     enabled: !!serverId,
   });
@@ -105,7 +108,10 @@ export function ChannelList() {
           participants={ch.voiceParticipants ?? []}
           userLimit={ch.userLimit}
           isActive={voiceChannelId === ch.id}
-          onJoin={() => joinVoice(ch.id)}
+          onJoin={() => {
+            joinVoice(ch.id);
+            router.push(`/channels/${serverId}/${ch.id}`);
+          }}
           className="mx-1 mb-1"
         />
       );
@@ -130,6 +136,7 @@ export function ChannelList() {
       {/* Server header */}
       <div className="flex h-12 items-center justify-between border-b border-surface-700 px-4 hover:bg-surface-700 transition-colors">
         <span className="font-semibold text-white truncate cursor-default">{server.name}</span>
+        <ServerVerificationBadge status={server.verificationStatus} size={14} />
         <Tooltip content="Sunucu Ayarları" side="bottom">
           <button
             onClick={() => openEditServerModal(serverId)}
@@ -176,6 +183,16 @@ export function ChannelList() {
           </div>
         ))}
       </div>
+
+      {/* Voice status bar */}
+      <VoiceStatusBar
+        channelName={
+          voiceChannelId
+            ? [...(server.uncategorized ?? []), ...(server.categories ?? []).flatMap((c) => c.channels)]
+                .find((ch) => ch.id === voiceChannelId)?.name
+            : undefined
+        }
+      />
     </div>
   );
 }

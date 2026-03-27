@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   WebSocketGateway, WebSocketServer, SubscribeMessage,
   OnGatewayConnection, OnGatewayDisconnect, ConnectedSocket, MessageBody, WsException,
@@ -8,6 +7,7 @@ import { Logger, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
+import { VoiceService } from './voice.service';
 
 interface VoiceSocket extends Socket {
   userId: string;
@@ -16,7 +16,7 @@ interface VoiceSocket extends Socket {
 
 interface SignalData {
   targetUserId: string;
-  signal: RTCSessionDescriptionInit | RTCIceCandidateInit;
+  signal: any;
   type: 'offer' | 'answer' | 'ice-candidate';
 }
 
@@ -31,7 +31,7 @@ interface SignalData {
 })
 export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
-  server: Server;
+  server!: Server;
 
   private readonly logger = new Logger(VoiceGateway.name);
   // channelId → Map<userId, socketId>
@@ -41,6 +41,7 @@ export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
+    private readonly voiceService: VoiceService,
   ) {}
 
   async handleConnection(client: VoiceSocket) {
@@ -72,13 +73,16 @@ export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { channelId } = data;
 
     // Validate channel
-    const channel = await this.prisma.channel.findUnique({ where: { id: channelId } });
-    if (!channel || channel.type !== 'VOICE') return { error: 'Geçersiz ses kanalı' };
+    const channel = await this.prisma.channel.findUnique({
+      where: { id: channelId },
+      select: { id: true, type: true, userLimit: true, serverId: true },
+    });
+    if (!channel || channel.type !== 'VOICE') return { error: 'Gecersiz ses kanali' };
 
     // User limit check
     if (channel.userLimit > 0) {
       const currentCount = this.voiceRooms.get(channelId)?.size ?? 0;
-      if (currentCount >= channel.userLimit) return { error: 'Ses kanalı dolu' };
+      if (currentCount >= channel.userLimit) return { error: 'Ses kanali dolu' };
     }
 
     // Leave current channel if in one
@@ -97,26 +101,27 @@ export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.voiceRooms.get(channelId)!.set(client.userId, client.id);
 
     // Persist to DB
-    await this.prisma.voiceRoomPresence.upsert({
-      where: { channelId_userId: { channelId, userId: client.userId } },
-      create: { channelId, userId: client.userId },
-      update: { leftAt: null },
-    });
+    await this.voiceService.upsertPresence(channelId, client.userId);
 
-    // Get current participants
-    const participants = Array.from(this.voiceRooms.get(channelId)!.keys());
+    // Get current participants from DB for rich data
+    const dbParticipants = await this.voiceService.getChannelParticipants(channelId);
 
     // Notify existing participants
     client.to(`voice:${channelId}`).emit('voice:user-joined', {
       channelId,
       userId: client.userId,
-      participants,
+      participants: dbParticipants.map((p) => p.userId),
     });
 
-    // Send current participants to new joiner
+    // Broadcast updated voice state to realtime namespace (for sidebar)
+    this.emitVoiceStateUpdate(channelId, channel.serverId);
+
+    // Return room state with full participant info for the joiner
+    const otherParticipants = dbParticipants.filter((p) => p.userId !== client.userId);
     return {
       joined: channelId,
-      participants: participants.filter((id) => id !== client.userId),
+      participants: otherParticipants.map((p) => p.userId),
+      roomState: otherParticipants,
     };
   }
 
@@ -131,9 +136,8 @@ export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: VoiceSocket,
     @MessageBody() data: SignalData,
   ) {
-    // Pure relay — never trust client to know target socketId
     const targetSocketId = this.voiceRooms.get(client.channelId ?? '')?.get(data.targetUserId);
-    if (!targetSocketId) return { error: 'Hedef kullanıcı ses odasında değil' };
+    if (!targetSocketId) return { error: 'Hedef kullanici ses odasinda degil' };
 
     this.server.to(targetSocketId).emit('voice:signal', {
       fromUserId: client.userId,
@@ -143,19 +147,56 @@ export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @SubscribeMessage('voice:mute')
-  handleMute(
+  async handleMute(
     @ConnectedSocket() client: VoiceSocket,
-    @MessageBody() data: { muted: boolean; deafened: boolean },
+    @MessageBody() data: { muted?: boolean; deafened?: boolean },
   ) {
     if (!client.channelId) return;
+
+    // Update DB
+    await this.voiceService.updateVoiceState(client.channelId, client.userId, {
+      isMuted: data.muted,
+      isDeafened: data.deafened,
+    });
+
+    // Broadcast to room (use consistent event name)
     client.to(`voice:${client.channelId}`).emit('voice:state-changed', {
       userId: client.userId,
-      muted: data.muted,
-      deafened: data.deafened,
+      isMuted: data.muted,
+      isDeafened: data.deafened,
     });
   }
 
-  // ── ADMIN ────────────────────────────────────────────────
+  @SubscribeMessage('voice:screen-share')
+  async handleScreenShare(
+    @ConnectedSocket() client: VoiceSocket,
+    @MessageBody() data: { streaming: boolean },
+  ) {
+    if (!client.channelId) return;
+
+    await this.voiceService.updateVoiceState(client.channelId, client.userId, {
+      isStreaming: data.streaming,
+    });
+
+    client.to(`voice:${client.channelId}`).emit('voice:state-changed', {
+      userId: client.userId,
+      isStreaming: data.streaming,
+    });
+  }
+
+  @SubscribeMessage('voice:speaking')
+  handleSpeaking(
+    @ConnectedSocket() client: VoiceSocket,
+    @MessageBody() data: { speaking: boolean },
+  ) {
+    if (!client.channelId) return;
+    client.to(`voice:${client.channelId}`).emit('voice:speaking', {
+      userId: client.userId,
+      speaking: data.speaking,
+    });
+  }
+
+  // ── PUBLIC API ───────────────────────────────────────────
   getVoiceChannelParticipants(channelId: string): string[] {
     return Array.from(this.voiceRooms.get(channelId)?.keys() ?? []);
   }
@@ -176,15 +217,33 @@ export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
     client.channelId = undefined;
 
     // Update DB
-    await this.prisma.voiceRoomPresence.updateMany({
-      where: { channelId, userId: client.userId, leftAt: null },
-      data: { leftAt: new Date() },
-    });
+    await this.voiceService.markLeft(channelId, client.userId);
 
     // Notify room
     this.server.to(`voice:${channelId}`).emit('voice:user-left', {
       channelId,
       userId: client.userId,
+    });
+
+    // Update sidebar voice state
+    const channel = await this.prisma.channel.findUnique({
+      where: { id: channelId },
+      select: { serverId: true },
+    });
+    if (channel?.serverId) {
+      this.emitVoiceStateUpdate(channelId, channel.serverId);
+    }
+  }
+
+  /** Sunucu sidebar'ına ses kanalı güncellemesi gönder */
+  private async emitVoiceStateUpdate(channelId: string, serverId: string | null) {
+    if (!serverId) return;
+    const participants = await this.voiceService.getChannelParticipants(channelId);
+    // Bu event realtime namespace üzerinden değil, voice namespace üzerinden tüm sunucu üyelerine gider
+    this.server.emit('voice:channel-update', {
+      channelId,
+      serverId,
+      participants,
     });
   }
 }

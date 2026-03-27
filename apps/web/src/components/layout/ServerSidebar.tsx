@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Plus, Compass, Settings, Headphones, Mic, MicOff } from 'lucide-react';
+import { Plus, Compass, Settings, Headphones, Mic, MicOff, ShoppingBag, Trophy } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn, buildStorageUrl } from '@/lib/utils';
 import { Avatar } from '@/components/ui/Avatar';
@@ -92,6 +92,26 @@ export function ServerSidebar() {
         <button className="flex h-12 w-12 items-center justify-center rounded-[50%] bg-surface-700 text-green-400 hover:rounded-[16px] hover:bg-green-500 hover:text-white transition-all duration-200">
           <Compass size={22} />
         </button>
+      </Tooltip>
+
+      {/* Shop */}
+      <Tooltip content="Kozmetik Mağaza" side="right">
+        <button
+          onClick={() => useUIStore.getState().openCosmeticShop()}
+          className="flex h-12 w-12 items-center justify-center rounded-[50%] bg-surface-700 text-purple-400 hover:rounded-[16px] hover:bg-purple-500 hover:text-white transition-all duration-200"
+        >
+          <ShoppingBag size={22} />
+        </button>
+      </Tooltip>
+
+      {/* Leaderboard */}
+      <Tooltip content="Sıralama Tablosu" side="right">
+        <Link
+          href="/leaderboard"
+          className="flex h-12 w-12 items-center justify-center rounded-[50%] bg-surface-700 text-yellow-400 hover:rounded-[16px] hover:bg-yellow-500 hover:text-white transition-all duration-200"
+        >
+          <Trophy size={22} />
+        </Link>
       </Tooltip>
 
       {/* Spacer */}

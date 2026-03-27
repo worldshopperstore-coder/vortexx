@@ -1,4 +1,4 @@
-import { IsString, IsOptional, MaxLength, IsArray, IsUUID } from 'class-validator';
+import { IsString, IsOptional, MaxLength, IsArray } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateMessageDto {
@@ -9,13 +9,13 @@ export class CreateMessageDto {
 
   @ApiPropertyOptional({ description: 'Yanıtlanan mesaj ID' })
   @IsOptional()
-  @IsUUID()
+  @IsString()
   replyToId?: string;
 
   @ApiPropertyOptional({ description: 'Mention edilen kullanıcı IDs' })
   @IsOptional()
   @IsArray()
-  @IsUUID('4', { each: true })
+  @IsString({ each: true })
   mentionedUserIds?: string[];
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Settings, Users, Shield, Ban, Link } from 'lucide-react';
+import { X, Settings, Users, Shield, Ban, Link, Hash } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/ui.store';
 import { useQuery } from '@tanstack/react-query';
@@ -11,18 +11,20 @@ import { MembersTab } from './MembersTab';
 import { RolesTab } from './RolesTab';
 import { BansTab } from './BansTab';
 import { InviteTab } from './InviteTab';
+import { ChannelsTab } from './ChannelsTab';
 
-type Tab = 'overview' | 'members' | 'roles' | 'bans' | 'invites';
+type Tab = 'overview' | 'channels' | 'members' | 'roles' | 'bans' | 'invites';
 
 interface ServerDetails {
   id: string;
   name: string;
-  channels?: { id: string; name: string; type: string; categoryId?: string }[];
-  categories?: { id: string; name: string }[];
+  channels?: { id: string; name: string; type: string; topic: string | null; isNsfw: boolean; slowMode: number; position: number; categoryId: string | null; category: { id: string; name: string } | null }[];
+  categories?: { id: string; name: string; position: number }[];
 }
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: 'overview', label: 'Genel Bakış', icon: <Settings size={16} /> },
+  { id: 'channels', label: 'Kanallar', icon: <Hash size={16} /> },
   { id: 'members', label: 'Üyeler', icon: <Users size={16} /> },
   { id: 'roles', label: 'Roller', icon: <Shield size={16} /> },
   { id: 'bans', label: 'Yasaklar', icon: <Ban size={16} /> },
@@ -54,6 +56,7 @@ export function ServerSettingsModal() {
   const renderTab = () => {
     switch (activeTab) {
       case 'overview': return <OverviewTab serverId={serverId} />;
+      case 'channels': return <ChannelsTab serverId={serverId} channels={(server?.channels ?? []) as any} categories={(server?.categories ?? []) as any} />;
       case 'members': return <MembersTab serverId={serverId} />;
       case 'roles': return <RolesTab serverId={serverId} />;
       case 'bans': return <BansTab serverId={serverId} />;

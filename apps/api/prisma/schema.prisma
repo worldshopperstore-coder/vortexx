@@ -33,9 +33,15 @@ model User {
   stripeCustomerId String?
   badges        String @default("[]")
   role          String      @default("USER") // USER | ADMIN | MODERATOR | SUPPORT
-  isVerified    Boolean     @default(false)
+  isVerified    Boolean     @default(false)   // Admin verification (mavi tik)
+  emailVerified Boolean     @default(false)   // E-posta doğrulanmış mı
+  lastSeen      DateTime?
   isBot         Boolean     @default(false)
   isDisabled    Boolean     @default(false)
+  level         Int         @default(1)
+  totalXp       Int         @default(0)
+  currentXp     Int         @default(0)
+  xpCooldownAt  DateTime?   // last XP gain timestamp for cooldown
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -84,6 +90,9 @@ model User {
   abuseAssigned          AbuseIncident[]     @relation("abuseAssignee")
   abuseResolved          AbuseIncident[]     @relation("abuseResolver")
   ipSecurityRules        IPSecurityRule[]    @relation("ipRuleAdder")
+  internalNotesAuthored  InternalNote[]     @relation("noteAuthor")
+  featureFlagUpdates     FeatureFlag[]      @relation("featureFlagUpdater")
+  xpTransactions         XpTransaction[]
 
   @@unique([username, tag])
   @@index([email])
@@ -94,6 +103,10 @@ model Profile {
   id             String   @id @default(cuid())
   userId         String   @unique
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Personal
+  pronouns       String?  // he/him, she/her, they/them, etc.
+  location       String?  // freeform location text
+  website        String?  // personal website URL
   // Animated/premium effects (entitlement-gated)
   animatedName   Boolean  @default(false)
   nameEffect     String?  // CSS animation class key
@@ -229,6 +242,7 @@ model Server {
   boostLevel     Int      @default(0)
   vanityUrl      String?  @unique
   isDiscoverable Boolean  @default(false)
+  verificationStatus String @default("NONE") // NONE | VERIFIED | OFFICIAL | CREATOR
   systemChannelId String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -370,14 +384,15 @@ model Channel {
 }
 
 model VoiceRoomPresence {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   userId       String
   channelId    String
-  isMuted      Boolean  @default(false)
-  isDeafened   Boolean  @default(false)
-  isStreaming  Boolean  @default(false)
-  isVideoOn    Boolean  @default(false)
-  joinedAt     DateTime @default(now())
+  isMuted      Boolean   @default(false)
+  isDeafened   Boolean   @default(false)
+  isStreaming  Boolean   @default(false)
+  isVideoOn    Boolean   @default(false)
+  joinedAt     DateTime  @default(now())
+  leftAt       DateTime?
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
@@ -711,6 +726,7 @@ model CosmeticItem {
   name         String
   description  String?
   type         String
+  rarity       String      @default("COMMON") // COMMON, UNCOMMON, RARE, EPIC, LEGENDARY
   requiredTier String
   previewUrl   String?
   price        Int         @default(0) // cents, 0 = included with tier
@@ -1072,6 +1088,65 @@ model Webhook {
   server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
 
   @@map("webhooks")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INTERNAL NOTES (Admin-only, invisible to users)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model InternalNote {
+  id         String   @id @default(cuid())
+  targetType String   // 'USER' | 'SERVER'
+  targetId   String
+  content    String
+  authorId   String
+  author     User     @relation("noteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([targetType, targetId])
+  @@index([authorId])
+  @@map("internal_notes")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FEATURE FLAGS & MAINTENANCE
+// ─────────────────────────────────────────────────────────────────────────────
+
+model FeatureFlag {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String?
+  isEnabled   Boolean  @default(true)
+  category    String   @default("GENERAL") // GENERAL | PREMIUM | MODERATION | VOICE | MESSAGING | SYSTEM
+  updatedById String?
+  updatedBy   User?    @relation("featureFlagUpdater", fields: [updatedById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@map("feature_flags")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LEVEL / XP SYSTEM
+// ─────────────────────────────────────────────────────────────────────────────
+
+model XpTransaction {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Int      // XP kazanılan miktar
+  source    String   // MESSAGE | VOICE | REACTION | DAILY | BOOST | ADMIN
+  serverId  String?  // null = global/DM XP
+  metadata  String?  // ek bilgi (JSON string)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([serverId])
+  @@index([createdAt])
+  @@map("xp_transactions")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

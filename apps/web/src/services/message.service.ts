@@ -18,12 +18,13 @@ export const messageService = {
 
   async sendMessage(
     channelId: string,
-    payload: { content?: string; replyToId?: string },
+    payload: { content?: string; replyToId?: string; mentionedUserIds?: string[] },
     files?: File[],
   ) {
     const form = new FormData();
     if (payload.content) form.append('content', payload.content);
     if (payload.replyToId) form.append('replyToId', payload.replyToId);
+    payload.mentionedUserIds?.forEach((id) => form.append('mentionedUserIds', id));
     files?.forEach((f) => form.append('attachments', f));
     const { data } = await api.post(
       `/channels/${channelId}/messages`,

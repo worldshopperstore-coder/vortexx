@@ -135,3 +135,73 @@ export class CreateInviteDto {
   @IsBoolean()
   temporary?: boolean;
 }
+
+export class UpdateChannelDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  name?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(1024)
+  topic?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  categoryId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  nsfw?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(21600)
+  slowMode?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(8000)
+  @Max(384000)
+  bitrate?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(99)
+  userLimit?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  position?: number;
+}
+
+export class CreateCategoryDto {
+  @ApiProperty({ example: 'GENEL' })
+  @IsString()
+  @MaxLength(100)
+  name: string;
+}
+
+export class UpdateCategoryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  name?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  position?: number;
+}

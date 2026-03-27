@@ -4,6 +4,8 @@ interface UIState {
   // Panel visibility
   showMemberList: boolean;
   showSettingsDrawer: boolean;
+  showPinsPanel: boolean;
+  showSearchPanel: boolean;
   settingsTab: string;
 
   // Active IDs
@@ -29,6 +31,8 @@ interface UIState {
   // Actions
   toggleMemberList: () => void;
   toggleSettingsDrawer: (tab?: string) => void;
+  togglePinsPanel: () => void;
+  toggleSearchPanel: () => void;
   setActiveChannel: (serverId: string | null, channelId: string | null) => void;
   setTyping: (channelId: string, userId: string, isTyping: boolean) => void;
   joinVoice: (channelId: string) => void;
@@ -55,6 +59,8 @@ interface UIState {
 export const useUIStore = create<UIState>((set) => ({
   showMemberList: true,
   showSettingsDrawer: false,
+  showPinsPanel: false,
+  showSearchPanel: false,
   settingsTab: 'my-account',
   activeServerId: null,
   activeChannelId: null,
@@ -70,6 +76,9 @@ export const useUIStore = create<UIState>((set) => ({
   createChannelModal: null,
 
   toggleMemberList: () => set((s) => ({ showMemberList: !s.showMemberList })),
+
+  togglePinsPanel: () => set((s) => ({ showPinsPanel: !s.showPinsPanel, showSearchPanel: false })),
+  toggleSearchPanel: () => set((s) => ({ showSearchPanel: !s.showSearchPanel, showPinsPanel: false })),
 
   toggleSettingsDrawer: (tab) =>
     set((s) => ({

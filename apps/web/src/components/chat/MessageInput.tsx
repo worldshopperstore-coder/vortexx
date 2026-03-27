@@ -4,21 +4,25 @@ import {
   useRef,
   useState,
   useCallback,
+  useMemo,
   KeyboardEvent,
   ChangeEvent,
   ClipboardEvent,
 } from 'react';
 import { Plus, Smile, Gift, Paperclip, X } from 'lucide-react';
 import EmojiPicker, { type EmojiClickData, Theme } from 'emoji-picker-react';
+import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { formatFileSize } from '@/lib/utils';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { messageService } from '@/services/message.service';
+import { serverService } from '@/services/server.service';
 import { socketService } from '@/services/socket.service';
 
 interface MessageInputProps {
   channelId: string;
   channelName?: string;
+  serverId?: string;
   replyTo?: { id: string; username: string; content: string };
   onClearReply?: () => void;
 }
@@ -29,6 +33,7 @@ const MAX_FILE_MB = 8;
 export function MessageInput({
   channelId,
   channelName,
+  serverId,
   replyTo,
   onClearReply,
 }: MessageInputProps) {
@@ -38,10 +43,43 @@ export function MessageInput({
   const [files, setFiles] = useState<File[]>([]);
   const [showEmoji, setShowEmoji] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionIndex, setMentionIndex] = useState(0);
+
+  // Fetch server members for mention autocomplete
+  const { data: members = [] } = useQuery({
+    queryKey: ['members', serverId],
+    queryFn: () => serverService.getMembers(serverId!),
+    enabled: !!serverId,
+  });
+
+  const mentionResults = useMemo(() => {
+    if (mentionQuery === null || !members.length) return [];
+    const q = mentionQuery.toLowerCase();
+    return (members as any[])
+      .filter((m: any) => {
+        const u = m.user ?? m;
+        return u.username?.toLowerCase().includes(q) || u.displayName?.toLowerCase().includes(q);
+      })
+      .slice(0, 8);
+  }, [mentionQuery, members]);
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-    setContent(e.target.value);
+    const val = e.target.value;
+    setContent(val);
     socketService.startTyping(channelId);
+
+    // Detect @mention
+    const cursor = e.target.selectionStart ?? val.length;
+    const textBeforeCursor = val.slice(0, cursor);
+    const mentionMatch = textBeforeCursor.match(/@(\w*)$/);
+    if (mentionMatch && serverId) {
+      setMentionQuery(mentionMatch[1]);
+      setMentionIndex(0);
+    } else {
+      setMentionQuery(null);
+    }
+
     // Auto-resize
     const ta = e.target;
     ta.style.height = 'auto';
@@ -74,16 +112,45 @@ export function MessageInput({
     textareaRef.current?.focus();
   };
 
+  const selectMention = useCallback((member: any) => {
+    const user = member.user ?? member;
+    const ta = textareaRef.current;
+    if (!ta) return;
+
+    const cursor = ta.selectionStart ?? content.length;
+    const before = content.slice(0, cursor);
+    const after = content.slice(cursor);
+    const mentionStart = before.lastIndexOf('@');
+    const newContent = before.slice(0, mentionStart) + `<@${user.id}> ` + after;
+    setContent(newContent);
+    setMentionQuery(null);
+
+    // Focus and move cursor
+    setTimeout(() => {
+      ta.focus();
+      const pos = mentionStart + `<@${user.id}> `.length;
+      ta.setSelectionRange(pos, pos);
+    }, 0);
+  }, [content]);
+
   const send = useCallback(async () => {
     const trimmed = content.trim();
     if (!trimmed && !files.length) return;
     if (isSending) return;
 
+    // Extract mentioned user IDs from <@userId> patterns
+    const mentionedUserIds: string[] = [];
+    const mentionRegex = /<@([a-z0-9_-]+)>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = mentionRegex.exec(trimmed)) !== null) {
+      mentionedUserIds.push(m[1]);
+    }
+
     setIsSending(true);
     try {
       await messageService.sendMessage(
         channelId,
-        { content: trimmed, replyToId: replyTo?.id },
+        { content: trimmed, replyToId: replyTo?.id, mentionedUserIds: mentionedUserIds.length ? mentionedUserIds : undefined },
         files.length ? files : undefined,
       );
       setContent('');
@@ -101,6 +168,29 @@ export function MessageInput({
   }, [content, files, isSending, channelId, replyTo, onClearReply]);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Mention navigation
+    if (mentionQuery !== null && mentionResults.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setMentionIndex((i) => (i + 1) % mentionResults.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setMentionIndex((i) => (i - 1 + mentionResults.length) % mentionResults.length);
+        return;
+      }
+      if (e.key === 'Tab' || e.key === 'Enter') {
+        e.preventDefault();
+        selectMention(mentionResults[mentionIndex]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        setMentionQuery(null);
+        return;
+      }
+    }
+
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       send();
@@ -145,6 +235,31 @@ export function MessageInput({
               </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Mention autocomplete */}
+      {mentionQuery !== null && mentionResults.length > 0 && (
+        <div className="mb-1 rounded-lg border border-surface-600 bg-surface-800 py-1 shadow-xl">
+          {mentionResults.map((member: any, i: number) => {
+            const user = member.user ?? member;
+            return (
+              <button
+                key={user.id}
+                onClick={() => selectMention(member)}
+                className={cn(
+                  'flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors',
+                  i === mentionIndex ? 'bg-brand-500/20 text-white' : 'text-zinc-300 hover:bg-surface-600',
+                )}
+              >
+                <div className="h-6 w-6 rounded-full bg-surface-500 flex items-center justify-center text-[10px] text-white font-bold">
+                  {(user.displayName ?? user.username)?.[0]?.toUpperCase() ?? '?'}
+                </div>
+                <span className="font-medium">{user.displayName ?? user.username}</span>
+                <span className="text-xs text-zinc-500">@{user.username}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 

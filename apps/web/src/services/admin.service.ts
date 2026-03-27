@@ -11,6 +11,11 @@ export const adminService = {
     return unwrap(res);
   },
 
+  getExtendedKpi: async () => {
+    const res = await api.get('/admin/dashboard/kpi');
+    return unwrap(res);
+  },
+
   getRecentReports: async (limit = 10) => {
     const res = await api.get('/admin/reports/recent', { params: { limit } });
     return unwrap(res);
@@ -65,6 +70,11 @@ export const adminService = {
 
   getServerDetail: async (serverId: string) => {
     const res = await api.get(`/admin/servers/${serverId}`);
+    return unwrap(res);
+  },
+
+  updateServerVerification: async (serverId: string, status: string) => {
+    const res = await api.patch(`/admin/servers/${serverId}/verification`, { status });
     return unwrap(res);
   },
 
@@ -467,6 +477,111 @@ export const adminService = {
 
   deleteIPRule: async (id: string) => {
     const res = await api.delete(`/admin/abuse/ip-rules/${id}`);
+    return unwrap(res);
+  },
+
+  // ── Internal Notes ──────────────────────────────────────────────────
+
+  getInternalNotes: async (targetType: string, targetId: string, params?: { page?: number; limit?: number }) => {
+    const res = await api.get(`/admin/notes/${targetType}/${targetId}`, { params });
+    return unwrap(res);
+  },
+
+  createInternalNote: async (targetType: string, targetId: string, content: string) => {
+    const res = await api.post(`/admin/notes/${targetType}/${targetId}`, { content });
+    return unwrap(res);
+  },
+
+  updateInternalNote: async (noteId: string, content: string) => {
+    const res = await api.patch(`/admin/notes/${noteId}`, { content });
+    return unwrap(res);
+  },
+
+  deleteInternalNote: async (noteId: string) => {
+    const res = await api.delete(`/admin/notes/${noteId}`);
+    return unwrap(res);
+  },
+
+  // ── Premium / Billing Admin ─────────────────────────────────────────
+
+  getPremiumStats: async () => {
+    const res = await api.get('/admin/premium/subscriptions/stats');
+    return unwrap(res);
+  },
+
+  getPremiumSubscriptions: async (params?: {
+    page?: number; limit?: number; status?: string;
+    search?: string; sortBy?: string; sortOrder?: string;
+  }) => {
+    const res = await api.get('/admin/premium/subscriptions', { params });
+    return unwrap(res);
+  },
+
+  getPremiumSubscriptionDetail: async (id: string) => {
+    const res = await api.get(`/admin/premium/subscriptions/${id}`);
+    return unwrap(res);
+  },
+
+  cancelPremiumSubscription: async (id: string, reason?: string) => {
+    const res = await api.patch(`/admin/premium/subscriptions/${id}/cancel`, { reason });
+    return unwrap(res);
+  },
+
+  refundPayment: async (invoiceId: string, reason?: string) => {
+    const res = await api.post('/admin/premium/refund', { invoiceId, reason });
+    return unwrap(res);
+  },
+
+  flagFraud: async (subscriptionId: string, reason?: string) => {
+    const res = await api.post('/admin/premium/flag-fraud', { subscriptionId, reason });
+    return unwrap(res);
+  },
+
+  getAdminPayments: async (params?: {
+    page?: number; limit?: number; status?: string;
+    subscriptionId?: string; userId?: string;
+  }) => {
+    const res = await api.get('/admin/premium/payments', { params });
+    return unwrap(res);
+  },
+
+  // ── Feature Flags / Bakım Modu ──────────────────────────────────────
+
+  getFeatureFlags: async (params?: { category?: string; search?: string }) => {
+    const res = await api.get('/admin/features', { params });
+    return unwrap(res);
+  },
+
+  createFeatureFlag: async (data: {
+    key: string; name: string; description?: string;
+    category?: string; isEnabled?: boolean;
+  }) => {
+    const res = await api.post('/admin/features', data);
+    return unwrap(res);
+  },
+
+  toggleFeatureFlag: async (key: string, isEnabled: boolean) => {
+    const res = await api.patch(`/admin/features/${key}/toggle`, { isEnabled });
+    return unwrap(res);
+  },
+
+  updateFeatureFlag: async (key: string, data: { name?: string; description?: string; category?: string }) => {
+    const res = await api.patch(`/admin/features/${key}`, data);
+    return unwrap(res);
+  },
+
+  deleteFeatureFlag: async (key: string) => {
+    const res = await api.delete(`/admin/features/${key}`);
+    return unwrap(res);
+  },
+
+  getMaintenanceMode: async () => {
+    const res = await api.get('/admin/features/maintenance');
+    return unwrap(res);
+  },
+
+  setMaintenanceMode: async (enabled: boolean, message?: string) => {
+    const res = await api.patch('/admin/features/maintenance/toggle', { enabled, message });
     return unwrap(res);
   },
 };

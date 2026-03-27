@@ -22,6 +22,12 @@ export class AdminController {
     return this.adminService.getDashboardStats();
   }
 
+  @Get('dashboard/kpi')
+  @RequirePermissions(AdminPermission.VIEW_DASHBOARD)
+  getExtendedKpi() {
+    return this.adminService.getExtendedKpi();
+  }
+
   @Get('reports/recent')
   @RequirePermissions(AdminPermission.MANAGE_REPORTS)
   getRecentReports(@Query('limit') limit?: string) {
@@ -134,6 +140,15 @@ export class AdminController {
   @RequirePermissions(AdminPermission.MANAGE_SERVERS)
   getServerDetail(@Param('id') id: string) {
     return this.adminService.getServerDetail(id);
+  }
+
+  @Patch('servers/:id/verification')
+  @RequirePermissions(AdminPermission.MANAGE_SERVERS)
+  updateServerVerification(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    return this.adminService.updateServerVerification(id, status);
   }
 
   // ── Report Management ────────────────────────────────────────────────

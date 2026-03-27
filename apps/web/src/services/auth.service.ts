@@ -10,9 +10,11 @@ export interface AuthUser {
   bannerKey: string | null;
   premiumTier: string;
   isVerified: boolean;
+  emailVerified: boolean;
   status: string;
   statusMessage: string | null;
   accentColor?: number | null;
+  lastSeen?: string | null;
   createdAt?: string;
 }
 
@@ -81,6 +83,11 @@ export const authService = {
 
   async disable2FA(code: string) {
     await api.post('/auth/2fa/disable', { code });
+  },
+
+  async resendVerification() {
+    const { data } = await api.post('/auth/resend-verification');
+    return data;
   },
 
   async getSessions() {

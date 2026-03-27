@@ -7,18 +7,23 @@ import { useAuthStore } from '@/stores/auth.store';
 import { Avatar } from '@/components/ui/Avatar';
 import { buildStorageUrl } from '@/lib/utils';
 import { api } from '@/services/api';
+import { SocialLinksSection } from './SocialLinksSection';
+import { VerificationSection } from './VerificationSection';
 
 export function ProfileSection() {
   const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const [bio, setBio] = useState('');
+  const [pronouns, setPronouns] = useState('');
+  const [location, setLocation] = useState('');
+  const [website, setWebsite] = useState('');
   const [saved, setSaved] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
 
   const bioMutation = useMutation({
-    mutationFn: () => api.patch('/users/@me/profile', { bio }),
+    mutationFn: () => api.patch('/users/@me/profile', { bio, pronouns: pronouns || undefined, location: location || undefined, website: website || undefined }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['me'] });
       setSaved(true);
@@ -157,6 +162,46 @@ export function ProfileSection() {
         </div>
       </div>
 
+      {/* Pronouns, Location, Website */}
+      <div className="grid grid-cols-2 gap-4 mt-4">
+        <div className="space-y-1">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Zamirler
+          </label>
+          <input
+            value={pronouns}
+            onChange={(e) => setPronouns(e.target.value)}
+            className="vortex-input w-full"
+            maxLength={40}
+            placeholder="he/him, she/her, they/them"
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Konum
+          </label>
+          <input
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            className="vortex-input w-full"
+            maxLength={100}
+            placeholder="İstanbul, Türkiye"
+          />
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-1">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          Web Sitesi
+        </label>
+        <input
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          className="vortex-input w-full"
+          placeholder="https://mysite.com"
+        />
+      </div>
+
       <button
         onClick={() => bioMutation.mutate()}
         disabled={bioMutation.isPending}
@@ -164,6 +209,12 @@ export function ProfileSection() {
       >
         {bioMutation.isPending ? 'Kaydediliyor…' : 'Kaydet'}
       </button>
+
+      {/* Social Links */}
+      <SocialLinksSection />
+
+      {/* Verification */}
+      <VerificationSection />
     </div>
   );
 }

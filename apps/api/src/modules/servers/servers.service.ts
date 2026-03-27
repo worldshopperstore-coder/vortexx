@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
-import { CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateChannelDto, CreateInviteDto } from './dto/server.dto';
+import { CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateChannelDto, UpdateChannelDto, CreateInviteDto, CreateCategoryDto, UpdateCategoryDto } from './dto/server.dto';
 import { ChannelType } from '../../common/constants/types';
 import { randomBytes } from 'crypto';
 
@@ -98,6 +98,57 @@ export class ServersService {
     return { message: 'Kanal silindi' };
   }
 
+  async updateChannel(serverId: string, channelId: string, userId: string, dto: UpdateChannelDto) {
+    await this.assertPermission(serverId, userId, BigInt('16'));
+    const channel = await this.prisma.channel.findFirst({ where: { id: channelId, serverId } });
+    if (!channel) throw new NotFoundException('Kanal bulunamadı');
+    return this.prisma.channel.update({
+      where: { id: channelId },
+      data: {
+        ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.topic !== undefined && { topic: dto.topic }),
+        ...(dto.categoryId !== undefined && { categoryId: dto.categoryId || null }),
+        ...(dto.nsfw !== undefined && { isNsfw: dto.nsfw }),
+        ...(dto.slowMode !== undefined && { slowMode: dto.slowMode }),
+        ...(dto.bitrate !== undefined && { bitrate: dto.bitrate }),
+        ...(dto.userLimit !== undefined && { userLimit: dto.userLimit }),
+        ...(dto.position !== undefined && { position: dto.position }),
+      },
+    });
+  }
+
+  // ── CATEGORIES ──────────────────────────────────────────
+  async createCategory(serverId: string, userId: string, dto: CreateCategoryDto) {
+    await this.assertPermission(serverId, userId, BigInt('16'));
+    const maxPos = await this.prisma.channelCategory.aggregate({
+      where: { serverId },
+      _max: { position: true },
+    });
+    return this.prisma.channelCategory.create({
+      data: { serverId, name: dto.name, position: (maxPos._max.position ?? -1) + 1 },
+    });
+  }
+
+  async updateCategory(serverId: string, categoryId: string, userId: string, dto: UpdateCategoryDto) {
+    await this.assertPermission(serverId, userId, BigInt('16'));
+    const cat = await this.prisma.channelCategory.findFirst({ where: { id: categoryId, serverId } });
+    if (!cat) throw new NotFoundException('Kategori bulunamadı');
+    return this.prisma.channelCategory.update({
+      where: { id: categoryId },
+      data: { ...(dto.name !== undefined && { name: dto.name }), ...(dto.position !== undefined && { position: dto.position }) },
+    });
+  }
+
+  async deleteCategory(serverId: string, categoryId: string, userId: string) {
+    await this.assertPermission(serverId, userId, BigInt('16'));
+    const cat = await this.prisma.channelCategory.findFirst({ where: { id: categoryId, serverId } });
+    if (!cat) throw new NotFoundException('Kategori bulunamadı');
+    // Kanalları kategorisiz yap
+    await this.prisma.channel.updateMany({ where: { categoryId }, data: { categoryId: null } });
+    await this.prisma.channelCategory.delete({ where: { id: categoryId } });
+    return { message: 'Kategori silindi' };
+  }
+
   async getServer(serverId: string, userId: string) {
     const [member, server] = await Promise.all([
       this.prisma.serverMember.findUnique({
@@ -123,7 +174,7 @@ export class ServersService {
       include: {
         server: {
           select: {
-            id: true, name: true, iconKey: true, isDiscoverable: true, ownerId: true,
+            id: true, name: true, iconKey: true, isDiscoverable: true, ownerId: true, verificationStatus: true,
             _count: { select: { members: true } },
           },
         },
@@ -146,7 +197,7 @@ export class ServersService {
   }
 
   async updateServerIcon(serverId: string, userId: string, file: Express.Multer.File) {
-    await this.assertPermission(serverId, userId, BigInt('8'));
+    await this.assertPermission(serverId, userId, BigInt('32')); // MANAGE_SERVER
     const url = await this.storage.uploadServerIcon(serverId, file);
     return this.prisma.server.update({ where: { id: serverId }, data: { iconKey: url } });
   }
@@ -176,7 +227,7 @@ export class ServersService {
   }
 
   async kickMember(serverId: string, targetId: string, executorId: string, reason?: string) {
-    await this.assertPermission(serverId, executorId, BigInt('8192')); // KICK_MEMBERS
+    await this.assertPermission(serverId, executorId, BigInt('2')); // KICK_MEMBERS
     if (targetId === executorId) throw new BadRequestException('Kendinizi atamazsınız');
     await this.assertOwnerIsNotTarget(serverId, targetId);
 
@@ -345,6 +396,46 @@ export class ServersService {
     await this.prisma.serverInvite.update({ where: { id: invite.id }, data: { usedCount: { increment: 1 } } });
 
     return { joined: true, server: invite.server };
+  }
+
+  async getInvites(serverId: string, userId: string) {
+    await this.assertPermission(serverId, userId, BigInt('32')); // MANAGE_SERVER
+    return this.prisma.serverInvite.findMany({
+      where: { serverId },
+      include: {
+        creator: { select: { id: true, username: true, displayName: true, avatarKey: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async revokeInvite(serverId: string, inviteId: string, userId: string) {
+    await this.assertPermission(serverId, userId, BigInt('32')); // MANAGE_SERVER
+    const invite = await this.prisma.serverInvite.findFirst({ where: { id: inviteId, serverId } });
+    if (!invite) throw new NotFoundException('Davet bulunamadı');
+    await this.prisma.serverInvite.delete({ where: { id: inviteId } });
+    return { message: 'Davet iptal edildi' };
+  }
+
+  async getInvitePreview(code: string) {
+    const invite = await this.prisma.serverInvite.findUnique({
+      where: { code },
+      include: {
+        server: {
+          select: {
+            id: true, name: true, iconKey: true, description: true, verificationStatus: true,
+            _count: { select: { members: true } },
+          },
+        },
+      },
+    });
+    if (!invite) throw new NotFoundException('Davet bulunamadı');
+    if (invite.expiresAt && invite.expiresAt < new Date()) throw new ForbiddenException('Davetin süresi dolmuş');
+    return {
+      code: invite.code,
+      server: invite.server,
+      expiresAt: invite.expiresAt,
+    };
   }
 
   async leaveServer(serverId: string, userId: string) {

@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { MoreHorizontal, Reply, Edit2, Trash2, Pin, Smile } from 'lucide-react';
+import { MoreHorizontal, Reply, Edit2, Trash2, Pin, Smile, BadgeCheck, MessageSquare } from 'lucide-react';
 import { cn, formatTimestamp, formatFileSize, buildStorageUrl } from '@/lib/utils';
 import { Avatar } from '@/components/ui/Avatar';
 import { ContextMenu, ContextMenuItem } from '@/components/ui/ContextMenu';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { PremiumName } from '@/features/premium/PremiumName';
+import { LevelBadge } from '@/components/ui/LevelBadge';
 import { messageService } from '@/services/message.service';
 import { useUIStore } from '@/stores/ui.store';
 import type { IMessage } from '@/stores/message.store';
@@ -16,6 +17,7 @@ interface MessageItemProps {
   message: IMessage;
   isOwn: boolean;
   onReply?: (message: IMessage) => void;
+  onStartThread?: (message: IMessage) => void;
 }
 
 function Attachment({ att }: { att: IMessage['attachments'][0] }) {
@@ -81,7 +83,7 @@ function Reaction({
   );
 }
 
-export function MessageItem({ message, isOwn, onReply }: MessageItemProps) {
+export function MessageItem({ message, isOwn, onReply, onStartThread }: MessageItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content);
   const openProfileModal = useUIStore((s) => s.openProfileModal);
@@ -111,9 +113,17 @@ export function MessageItem({ message, isOwn, onReply }: MessageItemProps) {
       : []),
     { separator: true as const },
     {
-      label: 'Pin Message',
+      label: message.isPinned ? 'Unpin Message' : 'Pin Message',
       icon: <Pin size={14} />,
-      onClick: () => messageService.pinMessage(message.channelId, message.id),
+      onClick: () =>
+        message.isPinned
+          ? messageService.unpinMessage(message.channelId, message.id)
+          : messageService.pinMessage(message.channelId, message.id),
+    },
+    {
+      label: 'Start Thread',
+      icon: <MessageSquare size={14} />,
+      onClick: () => onStartThread?.(message),
     },
     { separator: true as const },
     ...(isOwn
@@ -158,7 +168,7 @@ export function MessageItem({ message, isOwn, onReply }: MessageItemProps) {
 
         <div className="flex min-w-0 flex-col">
           {/* Author + timestamp */}
-          <div className="flex items-baseline gap-2">
+          <div className="flex items-center gap-2">
             <PremiumName
               name={message.author.username}
               premiumTier={
@@ -170,6 +180,14 @@ export function MessageItem({ message, isOwn, onReply }: MessageItemProps) {
               className={cn('text-sm', isOwn ? 'text-brand-400' : 'text-white')}
               onClick={() => openProfileModal(message.author.id)}
             />
+            {message.author.isVerified && (
+              <Tooltip content="Doğrulanmış">
+                <BadgeCheck size={14} className="text-brand-400 shrink-0" />
+              </Tooltip>
+            )}
+            {(message.author.level ?? 0) > 0 && (
+              <LevelBadge level={message.author.level ?? 1} size="sm" />
+            )}
             <time className="text-[11px] text-zinc-600">
               {formatTimestamp(message.createdAt)}
             </time>

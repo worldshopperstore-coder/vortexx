@@ -1,18 +1,22 @@
 'use client';
 
-import { useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback, useState } from 'react';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
-import { Hash, Pin } from 'lucide-react';
+import { Hash, Pin, Search, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMessages } from '@/hooks/use-messages';
 import { useUIStore } from '@/stores/ui.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { MessageItem } from './MessageItem';
 import { MessageInput } from './MessageInput';
+import { PinsPanel } from './PinsPanel';
+import { SearchPanel } from './SearchPanel';
+import { ThreadPanel } from './ThreadPanel';
 import { socketService } from '@/services/socket.service';
 
 interface ChatPanelProps {
   channelId: string;
+  serverId?: string;
   channelName?: string;
   channelTopic?: string;
 }
@@ -46,10 +50,16 @@ function TypingIndicator({ channelId }: { channelId: string }) {
   );
 }
 
-export function ChatPanel({ channelId, channelName, channelTopic }: ChatPanelProps) {
+export function ChatPanel({ channelId, serverId, channelName, channelTopic }: ChatPanelProps) {
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   const { messages, isLoading, fetchOlder, isFetchingOlder, hasMore } = useMessages(channelId);
   const currentUser = useAuthStore((s) => s.user);
+  const showPinsPanel = useUIStore((s) => s.showPinsPanel);
+  const showSearchPanel = useUIStore((s) => s.showSearchPanel);
+  const togglePinsPanel = useUIStore((s) => s.togglePinsPanel);
+  const toggleSearchPanel = useUIStore((s) => s.toggleSearchPanel);
+  const [showThreads, setShowThreads] = useState(false);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
 
   // Join channel socket room
   useEffect(() => {
@@ -82,6 +92,7 @@ export function ChatPanel({ channelId, channelName, channelTopic }: ChatPanelPro
   }
 
   return (
+    <div className="flex flex-1 min-h-0">
     <div className="flex flex-1 flex-col bg-surface-700 relative min-h-0">
       {/* Channel header */}
       <div className="flex h-12 flex-shrink-0 items-center gap-2 border-b border-surface-600 px-4 shadow-sm">
@@ -93,8 +104,35 @@ export function ChatPanel({ channelId, channelName, channelTopic }: ChatPanelPro
             <span className="truncate text-sm text-zinc-400">{channelTopic}</span>
           </>
         )}
-        <div className="ml-auto flex items-center gap-2">
-          <button className="p-1.5 text-zinc-400 hover:text-white transition-colors" title="Pinned Messages">
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            onClick={toggleSearchPanel}
+            className={cn(
+              'p-1.5 transition-colors',
+              showSearchPanel ? 'text-white' : 'text-zinc-400 hover:text-white',
+            )}
+            title="Search Messages"
+          >
+            <Search size={18} />
+          </button>
+          <button
+            onClick={() => { setShowThreads(!showThreads); setActiveThreadId(null); }}
+            className={cn(
+              'p-1.5 transition-colors',
+              showThreads ? 'text-white' : 'text-zinc-400 hover:text-white',
+            )}
+            title="Threads"
+          >
+            <MessageSquare size={18} />
+          </button>
+          <button
+            onClick={togglePinsPanel}
+            className={cn(
+              'p-1.5 transition-colors',
+              showPinsPanel ? 'text-white' : 'text-zinc-400 hover:text-white',
+            )}
+            title="Pinned Messages"
+          >
             <Pin size={18} />
           </button>
         </div>
@@ -142,7 +180,20 @@ export function ChatPanel({ channelId, channelName, channelTopic }: ChatPanelPro
       <TypingIndicator channelId={channelId} />
 
       {/* Message input */}
-      <MessageInput channelId={channelId} channelName={channelName} />
+      <MessageInput channelId={channelId} channelName={channelName} serverId={serverId} />
+    </div>
+
+    {/* Side panels */}
+    {showPinsPanel && <PinsPanel channelId={channelId} />}
+    {showSearchPanel && <SearchPanel channelId={channelId} />}
+    {showThreads && (
+      <ThreadPanel
+        channelId={channelId}
+        threadId={activeThreadId}
+        onClose={() => { setShowThreads(false); setActiveThreadId(null); }}
+        onSelectThread={(id) => setActiveThreadId(id || null)}
+      />
+    )}
     </div>
   );
 }

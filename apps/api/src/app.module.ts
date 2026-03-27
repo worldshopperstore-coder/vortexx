@@ -8,6 +8,7 @@ import { ChannelsModule } from './modules/channels/channels.module';
 import { MessagesModule } from './modules/messages/messages.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
 import { VoiceModule } from './modules/voice/voice.module';
+import { LevelsModule } from './modules/levels/levels.module';
 import { FriendsModule } from './modules/friends/friends.module';
 import { DmModule } from './modules/dm/dm.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -17,6 +18,7 @@ import { CosmeticModule } from './modules/cosmetics/cosmetic.module';
 import { PrismaModule } from './modules/prisma/prisma.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { SupabaseModule } from './modules/supabase/supabase.module';
+import { ThreadsModule } from './modules/threads/threads.module';
 import envConfig from './config/env.config';
 
 @Module({
@@ -48,6 +50,8 @@ import envConfig from './config/env.config';
     AdminModule,
     RealtimeModule,
     VoiceModule,
+    LevelsModule,
+    ThreadsModule,
   ],
 })
 export class AppModule {}

@@ -1,116 +1,69 @@
 # VORTEX — Siradaki Gorev
 
-> **Son Guncelleme:** 26 Mart 2026
-> **Aktif Faz:** Faz 1 — Admin Panel
-> **Durum:** 1.1–1.15 tamamlandi. 1.16'ya geciliyor.
+> **Son Guncelleme:** 27 Mart 2026
+> **Aktif Faz:** Faz 6 TAMAMLANDI — Faz 7'ye gecis
+> **Durum:** 1.1–1.19 + 2.1–2.6 + 3.3 + 4.1–4.5 + 5.1–5.3 + 6.1–6.3 tamamlandi. Faz 1–6 tamamen bitti.
 
 ---
 
-## Aktif Faz: Faz 1 — Admin Paneli
+## Faz 1 — Admin Paneli — TAMAMLANDI ✓
+
+Tum 19 gorev (1.1–1.19) basariyla tamamlandi.
+
+## Faz 2 — Kullanici Sistemi ve Profil Yapisi — TAMAMLANDI ✓
+
+Tum 6 gorev (2.1–2.6) basariyla tamamlandi.
+
+## Faz 3 — Level / XP Sistemi — TAMAMLANDI ✓
+
+3.1/3.2 atlandi (harici entegrasyon), 3.3 Level/XP tamamlandi.
+
+## Faz 4 — Sunucu Sistemi — TAMAMLANDI ✓
+
+| # | Gorev | Durum |
+|---|-------|-------|
+| 4.1 | Sunucu Olusturma (iyilestirme) | ✅ Tamamlandi |
+| 4.2 | Kanal Sistemi (iyilestirme) | ✅ Tamamlandi |
+| 4.3 | Rol ve Izin Sistemi (iyilestirme) | ✅ Tamamlandi |
+| 4.4 | Davet Sistemi (iyilestirme) | ✅ Tamamlandi |
+| 4.5 | Verified / Official / Creator Server | ✅ Tamamlandi |
+
+---
+
+## Faz 5 — Mesajlasma ve DM Sistemi — TAMAMLANDI ✓
+
+| # | Gorev | Durum |
+|---|-------|-------|
+| 5.1 | Sunucu Ici Mesajlasma (iyilestirme) | ✅ Tamamlandi |
+| 5.2 | Thread Sistemi | ✅ Tamamlandi |
+| 5.3 | DM ve Grup DM (iyilestirme) | ✅ Tamamlandi |
+
+---
+
+## Faz 6 — Ses Odalari — TAMAMLANDI ✓
+
+| # | Gorev | Durum |
+|---|-------|-------|
+| 6.1 | Ses Kanali Temeli (iyilestirme) | ✅ Tamamlandi |
+| 6.2 | Sosyal Ses Odasi Deneyimi | ✅ Tamamlandi |
+| 6.3 | Gelecek Altyapi (ekran paylasimi) | ✅ Tamamlandi |
+
+---
+
+## Siradaki Faz: Faz 7 — Premium, Nitro, Boost, Kozmetik
 
 ### Faz Amaci
-Admin paneli gercek operasyon paneli olacak. Verification sistemi, mavi tik / onayli sunucu sistemi ve guven yapisi buradan yonetilecek. Moderation araclari, report queue, abuse takibi ve premium yonetimi bu fazda insa edilecek.
+Nitro ve Pro Nitro planlari, Boost sistemi, kozmetik magazasi ve billing iyilestirmeleri.
 
----
-
-## Tamamlanan Gorevler (1.1–1.15)
+### Gorevler
 
 | # | Gorev | Durum |
 |---|-------|-------|
-| 1.1 | Admin dashboard (istatistikler) | Tamamlandi |
-| 1.2 | Kullanici yonetimi | Tamamlandi |
-| 1.3 | Sunucu yonetimi + raporlar | Tamamlandi |
-| 1.4 | Audit log sistemi | Tamamlandi |
-| 1.5 | Icerik moderasyon araclari | Tamamlandi |
-| 1.6 | Admin role/permission sistemi | Tamamlandi |
-| 1.7 | Report queue sistemi | Tamamlandi |
-| 1.8 | Moderation actions (warn, mute, timeout, suspend, ban) | Tamamlandi |
-| 1.9 | Moderation action history | Tamamlandi |
-| 1.10 | Appeal/itiraz sistemi | Tamamlandi |
-| 1.11 | Verification request sistemi | Tamamlandi |
-| 1.12 | Verification badge yonetimi | Tamamlandi |
-| 1.13 | Social link moderation | Tamamlandi |
-| 1.14 | Icerik inceleme kuyrugu | Tamamlandi |
-| 1.15 | Guvenlik/abuse paneli | Tamamlandi |
-
----
-
-## Siradaki Gorev: 1.16 — Premium/Odeme Yonetimi (Admin)
-
-### Gorev Aciklamasi
-Admin panelinden premium abonelikleri, odemeleri, iadeleri ve fraud durumlarini yonetebilecek arayuz ve backend servisleri.
-
-### Yapilacak Alt Isler
-
-**1.16.a — Backend service**
-- premium-admin.service.ts (veya admin.service.ts'e ek)
-  - getSubscriptions (filtre: aktif, iptal, basarisiz)
-  - getSubscriptionDetail
-  - getPaymentHistory
-  - getStats (aktif abone, gelir, churn, basarisiz odeme)
-  - cancelSubscription (admin zorunlu iptal)
-  - refundPayment (iade islemi)
-  - flagFraud (fraud isaretleme)
-
-**1.16.b — Backend controller**
-- premium-admin.controller.ts (veya admin.controller.ts'e ek endpoint'ler)
-  - GET /admin/premium/subscriptions — liste (filtre, sayfalama)
-  - GET /admin/premium/subscriptions/stats — istatistikler
-  - GET /admin/premium/subscriptions/:id — detay
-  - PATCH /admin/premium/subscriptions/:id/cancel — iptal
-  - POST /admin/premium/refund — iade
-  - POST /admin/premium/flag-fraud — fraud isaretle
-  - MANAGE_BILLING permission gerekli
-
-**1.16.c — Frontend servis ve UI**
-- admin.service.ts — yeni premium admin metodlari
-- AdminPremiumManagement.tsx
-  - Istatistik kartlari (aktif abone, gelir, churn, basarisiz)
-  - Filtreler (durum, plan tipi)
-  - Abonelik tablosu (kullanici, plan, durum, baslangic, bitis)
-  - Detay modali (odeme gecmisi, iade, iptal, fraud isaretle)
-  - Sayfalama
-- Route: /admin/premium sayfasi
-- Dashboard'a "Premium" navigasyon linki
-
-**1.16.d — Stabilizasyon ve test**
-- TypeScript hatasi 0
-- Lint hatasi 0
-- Route aciliyor
-- Temel akis calisiyor
-
-### Dokunulmamasi Gereken Yerler
-- Mevcut admin modulleri (1.1–1.15)
-- Frontend auth akisi
-- Mevcut Stripe webhook akisi (sadece admin okuma/aksiyon ekleniyor)
-
-### Bu Gorev Bitince Siradaki
-1.17 — Dashboard KPI Genisletme
-
----
-
-## Kalan Gorevler (1.16–1.19)
-
-| # | Gorev | Durum |
-|---|-------|-------|
-| 1.16 | Premium/odeme yonetimi (admin) | Siradaki |
-| 1.17 | Dashboard KPI genisletme | Bekliyor |
-| 1.18 | Internal notes | Bekliyor |
-| 1.19 | Feature flags / bakim modu | Bekliyor |
-
----
-
-## Faz 1 Sonrasi
-
-Faz 1 tamamlandiktan sonra **Faz 2** baslayacak:
-
-**Faz 2 — Kullanici Sistemi ve Profil Yapisi**
-- Kayit/giris sistemi iyilestirme
-- Profil sistemi genisletme
-- Premium profil ogeleri
-- Sosyal linkler
-- Verification ve rozetler
-- Public profile
+| 7.1 | Nitro (iyilestirme) | Sirada |
+| 7.2 | Pro Nitro | Bekleniyor |
+| 7.3 | Boost (iyilestirme) | Bekleniyor |
+| 7.4 | Kozmetik Magazasi (iyilestirme) | Bekleniyor |
+| 7.5 | Billing Sistemi (iyilestirme) | Bekleniyor |
 
 ---
 

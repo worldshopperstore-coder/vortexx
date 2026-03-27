@@ -79,6 +79,15 @@ export class AuthController {
     return this.authService.verifyEmail(dto.token);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 3, ttl: 300000 } })
+  @ApiOperation({ summary: 'E-posta doğrulama tekrar gönder' })
+  async resendVerification(@CurrentUser() user: any) {
+    return this.authService.resendVerification(user.id);
+  }
+
   // ── PASSWORD RESET ──────────────────────────────────────
   @Public()
   @Post('forgot-password')

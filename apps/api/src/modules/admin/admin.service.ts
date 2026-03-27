@@ -95,6 +95,120 @@ export class AdminService {
     });
   }
 
+  // ── Extended KPI ─────────────────────────────────────────────────────
+
+  async getExtendedKpi() {
+    const now = new Date();
+    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    const [
+      dau,
+      wau,
+      mau,
+      totalUsers,
+      premiumUsers,
+      verifiedUsers,
+      verifiedServers,
+      totalServers,
+      activeSubscriptions,
+      newSubsThisMonth,
+      canceledThisMonth,
+      reportsThisWeek,
+      reportsLastWeek,
+      reportsThisMonth,
+      paidRevenueMonth,
+      boostCount,
+    ] = await Promise.all([
+      // DAU — updated within 24h, not disabled
+      this.prisma.user.count({
+        where: { isDisabled: false, updatedAt: { gte: oneDayAgo } },
+      }),
+      // WAU — updated within 7d
+      this.prisma.user.count({
+        where: { isDisabled: false, updatedAt: { gte: sevenDaysAgo } },
+      }),
+      // MAU — updated within 30d
+      this.prisma.user.count({
+        where: { isDisabled: false, updatedAt: { gte: thirtyDaysAgo } },
+      }),
+      this.prisma.user.count(),
+      this.prisma.user.count({ where: { premiumTier: { not: 'NONE' } } }),
+      this.prisma.user.count({ where: { isVerified: true } }),
+      this.prisma.server.count({ where: { isDiscoverable: true } }),
+      this.prisma.server.count(),
+      this.prisma.subscription.count({ where: { status: 'ACTIVE' } }),
+      this.prisma.subscription.count({
+        where: { status: 'ACTIVE', createdAt: { gte: thirtyDaysAgo } },
+      }),
+      this.prisma.subscription.count({
+        where: { status: 'CANCELED', canceledAt: { gte: thirtyDaysAgo } },
+      }),
+      // Reports this week
+      this.prisma.report.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+      // Reports last week (7-14 days ago)
+      this.prisma.report.count({
+        where: {
+          createdAt: {
+            gte: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000),
+            lt: sevenDaysAgo,
+          },
+        },
+      }),
+      this.prisma.report.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
+      // Revenue this month
+      this.prisma.invoice.aggregate({
+        where: { status: 'paid', createdAt: { gte: thirtyDaysAgo } },
+        _sum: { amount: true },
+      }),
+      // Active boosts
+      this.prisma.serverBoost.count(),
+    ]);
+
+    const premiumConversion = totalUsers > 0
+      ? Math.round((premiumUsers / totalUsers) * 10000) / 100
+      : 0;
+
+    const churnRate = (activeSubscriptions + canceledThisMonth) > 0
+      ? Math.round((canceledThisMonth / (activeSubscriptions + canceledThisMonth)) * 10000) / 100
+      : 0;
+
+    const reportTrendPercent = reportsLastWeek > 0
+      ? Math.round(((reportsThisWeek - reportsLastWeek) / reportsLastWeek) * 10000) / 100
+      : 0;
+
+    return {
+      activity: { dau, wau, mau },
+      premium: {
+        totalPremium: premiumUsers,
+        activeSubscriptions,
+        newSubsThisMonth,
+        canceledThisMonth,
+        conversionRate: premiumConversion,
+        churnRate,
+        monthlyRevenue: paidRevenueMonth._sum.amount ?? 0,
+      },
+      verification: {
+        verifiedUsers,
+        verifiedServers,
+      },
+      reports: {
+        thisWeek: reportsThisWeek,
+        lastWeek: reportsLastWeek,
+        thisMonth: reportsThisMonth,
+        trendPercent: reportTrendPercent,
+      },
+      servers: {
+        total: totalServers,
+        discoverable: verifiedServers,
+      },
+      boosts: {
+        active: boostCount,
+      },
+    };
+  }
+
   // ── User Management ──────────────────────────────────────────────────
 
   async getUsers(params: {
@@ -392,6 +506,7 @@ export class AdminService {
         boostCount: true,
         boostLevel: true,
         isDiscoverable: true,
+        verificationStatus: true,
         vanityUrl: true,
         createdAt: true,
         updatedAt: true,
@@ -418,6 +533,18 @@ export class AdminService {
     });
 
     return { ...server, reportCount };
+  }
+
+  async updateServerVerification(serverId: string, status: string) {
+    const validStatuses = ['NONE', 'VERIFIED', 'OFFICIAL', 'CREATOR'];
+    if (!validStatuses.includes(status)) {
+      throw new BadRequestException(`Geçersiz doğrulama durumu. Geçerli: ${validStatuses.join(', ')}`);
+    }
+    return this.prisma.server.update({
+      where: { id: serverId },
+      data: { verificationStatus: status },
+      select: { id: true, name: true, verificationStatus: true },
+    });
   }
 
   // ── Report Management ─────────────────────────────────────────────────

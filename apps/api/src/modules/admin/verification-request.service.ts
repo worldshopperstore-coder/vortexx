@@ -115,7 +115,7 @@ export class VerificationRequestService {
       badges.push(badgeKey);
       await this.prisma.user.update({
         where: { id: userId },
-        data: { badges: JSON.stringify(badges) },
+        data: { badges: JSON.stringify(badges), isVerified: true },
       });
     }
   }

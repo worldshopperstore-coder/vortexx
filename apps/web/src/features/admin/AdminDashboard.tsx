@@ -6,6 +6,7 @@ import { adminService } from '@/services/admin.service';
 import {
   Users, Server, CreditCard, AlertTriangle,
   MessageSquare, Hash, Shield, TrendingUp,
+  TrendingDown, Activity, CheckCircle, Zap, DollarSign, BarChart3,
 } from 'lucide-react';
 
 interface DashboardStats {
@@ -37,6 +38,19 @@ interface RecentUser {
   isVerified: boolean;
   isDisabled: boolean;
   createdAt: string;
+}
+
+interface ExtendedKpi {
+  activity: { dau: number; wau: number; mau: number };
+  premium: {
+    totalPremium: number; activeSubscriptions: number;
+    newSubsThisMonth: number; canceledThisMonth: number;
+    conversionRate: number; churnRate: number; monthlyRevenue: number;
+  };
+  verification: { verifiedUsers: number; verifiedServers: number };
+  reports: { thisWeek: number; lastWeek: number; thisMonth: number; trendPercent: number };
+  servers: { total: number; discoverable: number };
+  boosts: { active: number };
 }
 
 function StatCard({ icon: Icon, label, value, sub, color }: {
@@ -76,16 +90,18 @@ export default function AdminDashboard() {
   });
   const [reports, setReports] = useState<RecentReport[]>([]);
   const [users, setUsers] = useState<RecentUser[]>([]);
+  const [kpi, setKpi] = useState<ExtendedKpi | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
       try {
-        const [s, r, u] = await Promise.all([
+        const [s, r, u, k] = await Promise.all([
           adminService.getDashboardStats(),
           adminService.getRecentReports(5),
           adminService.getRecentUsers(5),
+          adminService.getExtendedKpi().catch(() => null),
         ]);
         if (!s || !s.users) {
           setError('Dashboard verisi beklenmeyen formatta');
@@ -94,6 +110,7 @@ export default function AdminDashboard() {
         setStats(s);
         setReports(Array.isArray(r) ? r : r?.data ?? []);
         setUsers(Array.isArray(u) ? u : u?.data ?? []);
+        if (k) setKpi(k);
       } catch (err: any) {
         setError(err?.response?.data?.message || 'Veriler yüklenemedi');
       } finally {
@@ -185,6 +202,12 @@ export default function AdminDashboard() {
         <Link href="/admin/security" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
           Güvenlik
         </Link>
+        <Link href="/admin/premium" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Premium
+        </Link>
+        <Link href="/admin/features" className="px-4 py-2 text-sm font-medium rounded-lg bg-zinc-700/50 text-zinc-300 hover:bg-zinc-700 transition-colors">
+          Özellikler
+        </Link>
       </div>
 
       {/* Stat Cards */}
@@ -206,6 +229,42 @@ export default function AdminDashboard() {
         <StatCard icon={Users} label="Devre Dışı Hesap" value={stats?.users?.disabled ?? 0}
           color="bg-zinc-600" />
       </div>
+
+      {/* KPI Section */}
+      {kpi && (
+        <div className="space-y-4">
+          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-indigo-400" />
+            Detaylı KPI Metrikleri
+          </h2>
+
+          {/* Activity */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <KpiCard icon={Activity} label="DAU (Günlük Aktif)" value={kpi.activity.dau} color="bg-blue-600" />
+            <KpiCard icon={Activity} label="WAU (Haftalık Aktif)" value={kpi.activity.wau} color="bg-blue-500" />
+            <KpiCard icon={Activity} label="MAU (Aylık Aktif)" value={kpi.activity.mau} color="bg-blue-400" />
+          </div>
+
+          {/* Premium & Revenue */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <KpiCard icon={CreditCard} label="Premium Dönüşüm" value={`%${kpi.premium.conversionRate}`} color="bg-amber-600"
+              sub={`${kpi.premium.totalPremium} premium / ${stats?.users?.total ?? 0} toplam`} />
+            <KpiCard icon={DollarSign} label="Aylık Gelir" value={formatCurrency(kpi.premium.monthlyRevenue)} color="bg-emerald-600" />
+            <KpiCard icon={TrendingUp} label="Yeni Abone (30g)" value={kpi.premium.newSubsThisMonth} color="bg-green-600" />
+            <KpiCard icon={TrendingDown} label="Churn Oranı" value={`%${kpi.premium.churnRate}`} color="bg-red-600"
+              sub={`${kpi.premium.canceledThisMonth} iptal (30g)`} />
+          </div>
+
+          {/* Verification & Reports */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <KpiCard icon={CheckCircle} label="Doğrulanmış Kullanıcı" value={kpi.verification.verifiedUsers} color="bg-indigo-600" />
+            <KpiCard icon={CheckCircle} label="Keşedilebilir Sunucu" value={kpi.verification.verifiedServers} color="bg-indigo-500" />
+            <KpiCard icon={AlertTriangle} label="Rapor (Bu Hafta)" value={kpi.reports.thisWeek} color="bg-orange-600"
+              sub={trendLabel(kpi.reports.trendPercent)} />
+            <KpiCard icon={Zap} label="Aktif Boost" value={kpi.boosts.active} color="bg-purple-600" />
+          </div>
+        </div>
+      )}
 
       {/* Recent Reports & Users */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -280,4 +339,39 @@ export default function AdminDashboard() {
       </div>
     </div>
   );
+}
+
+function KpiCard({ icon: Icon, label, value, sub, color }: {
+  icon: React.ElementType;
+  label: string;
+  value: string | number;
+  sub?: string;
+  color: string;
+}) {
+  return (
+    <div className="bg-zinc-800/60 border border-zinc-700/50 rounded-xl p-4 flex items-start gap-3">
+      <div className={`p-2.5 rounded-lg ${color}`}>
+        <Icon className="w-4 h-4 text-white" />
+      </div>
+      <div>
+        <p className="text-xl font-bold text-white">
+          {typeof value === 'number' ? value.toLocaleString('tr-TR') : value}
+        </p>
+        <p className="text-xs text-zinc-400">{label}</p>
+        {sub && <p className="text-xs text-zinc-500 mt-0.5">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat('tr-TR', {
+    style: 'currency', currency: 'TRY', minimumFractionDigits: 2,
+  }).format(amount / 100);
+}
+
+function trendLabel(percent: number) {
+  if (percent === 0) return 'Değişim yok';
+  const arrow = percent > 0 ? '↑' : '↓';
+  return `${arrow} %${Math.abs(percent)} (geçen haftaya göre)`;
 }

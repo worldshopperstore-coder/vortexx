@@ -6,7 +6,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiCookieAuth } from '@nestjs/swagger';
 import { ServersService } from './servers.service';
 import {
-  CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateInviteDto, CreateChannelDto,
+  CreateServerDto, UpdateServerDto, CreateRoleDto, UpdateRoleDto, CreateInviteDto, CreateChannelDto, UpdateChannelDto, CreateCategoryDto, UpdateCategoryDto,
 } from './dto/server.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -92,6 +92,50 @@ export class ServersController {
     @CurrentUser() user: any,
   ) {
     return this.serversService.deleteChannel(serverId, channelId, user.id);
+  }
+
+  @Patch(':serverId/channels/:channelId')
+  @ApiOperation({ summary: 'Kanal güncelle' })
+  updateChannel(
+    @Param('serverId') serverId: string,
+    @Param('channelId') channelId: string,
+    @CurrentUser() user: any,
+    @Body() dto: UpdateChannelDto,
+  ) {
+    return this.serversService.updateChannel(serverId, channelId, user.id, dto);
+  }
+
+  // ── CATEGORIES ──────────────────────────────────────────
+  @Post(':serverId/categories')
+  @ApiOperation({ summary: 'Kategori oluştur' })
+  createCategory(
+    @Param('serverId') serverId: string,
+    @CurrentUser() user: any,
+    @Body() dto: CreateCategoryDto,
+  ) {
+    return this.serversService.createCategory(serverId, user.id, dto);
+  }
+
+  @Patch(':serverId/categories/:categoryId')
+  @ApiOperation({ summary: 'Kategori güncelle' })
+  updateCategory(
+    @Param('serverId') serverId: string,
+    @Param('categoryId') categoryId: string,
+    @CurrentUser() user: any,
+    @Body() dto: UpdateCategoryDto,
+  ) {
+    return this.serversService.updateCategory(serverId, categoryId, user.id, dto);
+  }
+
+  @Delete(':serverId/categories/:categoryId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Kategori sil' })
+  deleteCategory(
+    @Param('serverId') serverId: string,
+    @Param('categoryId') categoryId: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.serversService.deleteCategory(serverId, categoryId, user.id);
   }
 
   // ── MEMBERS ─────────────────────────────────────────────
@@ -204,6 +248,12 @@ export class ServersController {
   }
 
   // ── INVITES ─────────────────────────────────────────────
+  @Get(':serverId/invites')
+  @ApiOperation({ summary: 'Sunucu davetlerini listele' })
+  getInvites(@Param('serverId') serverId: string, @CurrentUser() user: any) {
+    return this.serversService.getInvites(serverId, user.id);
+  }
+
   @Post(':serverId/channels/:channelId/invites')
   createInvite(
     @Param('serverId') serverId: string,
@@ -218,5 +268,22 @@ export class ServersController {
   @HttpCode(HttpStatus.OK)
   joinByInvite(@Param('code') code: string, @CurrentUser() user: any) {
     return this.serversService.joinByInvite(code, user.id);
+  }
+
+  @Delete(':serverId/invites/:inviteId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Daveti iptal et' })
+  revokeInvite(
+    @Param('serverId') serverId: string,
+    @Param('inviteId') inviteId: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.serversService.revokeInvite(serverId, inviteId, user.id);
+  }
+
+  @Get('invite-preview/:code')
+  @ApiOperation({ summary: 'Davet önizleme (public)' })
+  getInvitePreview(@Param('code') code: string) {
+    return this.serversService.getInvitePreview(code);
   }
 }
